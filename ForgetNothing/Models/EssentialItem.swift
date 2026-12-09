@@ -3,19 +3,20 @@ import SwiftData
 
 /// Something the user always packs (phone charger, wallet...). Added to every new trip.
 @Model
-final class EssentialItem {
+final class EssentialItem: PackableItem {
     var name: String
     var categoryRaw: String
+    var quantity: Int = 1
     var createdAt: Date = Date()
 
-    init(name: String, category: ItemCategory) {
+    init(name: String, categoryKey: String, quantity: Int = 1) {
         self.name = name
-        self.categoryRaw = category.rawValue
+        self.categoryRaw = categoryKey
+        self.quantity = quantity
     }
 
-    var category: ItemCategory {
-        get { ItemCategory(rawValue: categoryRaw) ?? .other }
-        set { categoryRaw = newValue.rawValue }
+    convenience init(name: String, category: ItemCategory) {
+        self.init(name: name, categoryKey: category.rawValue)
     }
 
     /// Starter list so the feature is useful on first launch. Users can edit or delete these.

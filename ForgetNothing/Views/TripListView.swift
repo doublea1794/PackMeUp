@@ -2,105 +2,86 @@ import SwiftUI
 import SwiftData
 
 struct TripListView: View {
+    @Binding var path: [Trip]
+    var onNewTrip: () -> Void
+    var onOpenEssentials: () -> Void
+
     @Environment(\.modelContext) private var context
     @Query(sort: \Trip.createdAt, order: .reverse) private var trips: [Trip]
-    @Query private var essentials: [EssentialItem]
-    @State private var showingEssentials = false
-    @State private var showingPrivacy = false
 
-    @State private var path: [Trip] = []
-    @State private var showingNewTrip = false
     @State private var renamingTrip: Trip?
     @State private var renameText = ""
     @State private var deletingTrip: Trip?
     @State private var showingPaywall = false
 
     var body: some View {
-        NavigationStack(path: $path) {
-            Group {
-                if trips.isEmpty {
-                    emptyState
-                } else {
-                    tripList
-                }
+        Group {
+            if trips.isEmpty {
+                emptyState
+            } else {
+                tripList
             }
-            .background(Theme.background)
-            .navigationTitle("Trips")
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button { showingPaywall = true } label: {
-                        // An HStack rather than a Label: toolbars collapse Labels to just the icon.
+        }
+        .background(Theme.background)
+        .navigationTitle("Trips")
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button { showingPaywall = true } label: {
+                    // An HStack rather than a Label: toolbars collapse Labels to just the icon.
+                    HStack(spacing: Space.xs) {
+                        Image(systemName: "sparkles")
+                            .font(.system(size: 15, weight: .semibold))
+                        Text("Pro")
+                            .font(.inter(15, .semibold, relativeTo: .subheadline))
+                    }
+                    .foregroundStyle(Theme.accentText)
+                    .padding(.horizontal, Space.xs)
+                    .fixedSize()
+                }
+                .accessibilityLabel("Forget Nothing Pro")
+            }
+            if !trips.isEmpty {
+                ToolbarItem(placement: .primaryAction) {
+                    // Labelled, so it reads differently from the bottom bar's add-item button.
+                    Button(action: onNewTrip) {
                         HStack(spacing: Space.xs) {
-                            Image(systemName: "sparkles")
+                            Image(systemName: "plus")
                                 .font(.system(size: 15, weight: .semibold))
-                            Text("Pro")
+                            Text("New trip")
                                 .font(.inter(15, .semibold, relativeTo: .subheadline))
                         }
                         .foregroundStyle(Theme.accentText)
                         .padding(.horizontal, Space.xs)
                         .fixedSize()
                     }
-                    .accessibilityLabel("Forget Nothing Pro")
-                }
-                if !trips.isEmpty {
-                    ToolbarItem(placement: .primaryAction) {
-                        Button {
-                            showingNewTrip = true
-                        } label: {
-                            Image(systemName: "plus")
-                                .font(.system(size: 17, weight: .semibold))
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .tint(Theme.accent)
-                        .foregroundStyle(Theme.onAccent)
-                        .accessibilityLabel("New trip")
-                    }
+                    .accessibilityLabel("New trip")
                 }
             }
-            .navigationDestination(for: Trip.self) { trip in
-                TripDetailView(trip: trip)
+        }
+        .navigationDestination(for: Trip.self) { trip in
+            TripDetailView(trip: trip)
+        }
+        .sheet(isPresented: $showingPaywall) {
+            ProPaywallView()
+        }
+        .alert("Rename trip", isPresented: isRenaming) {
+            TextField("Trip name", text: $renameText)
+            Button("Cancel", role: .cancel) {}
+            Button("Save") {
+                let name = renameText.trimmingCharacters(in: .whitespaces)
+                if let trip = renamingTrip, !name.isEmpty { trip.name = name }
             }
-            .navigationDestination(isPresented: $showingEssentials) {
-                EssentialsView()
-            }
-            .sheet(isPresented: $showingPaywall) {
-                ProPaywallView()
-            }
-            .sheet(isPresented: $showingPrivacy) {
-                PrivacyPolicyView()
-            }
-            .sheet(isPresented: $showingNewTrip) {
-                NewTripSheet(pastTrips: trips) { trip in
-                    path.append(trip)
-                }
-            }
-            .alert("Rename trip", isPresented: isRenaming) {
-                TextField("Trip name", text: $renameText)
-                Button("Cancel", role: .cancel) {}
-                Button("Save") {
-                    let name = renameText.trimmingCharacters(in: .whitespaces)
-                    if let trip = renamingTrip, !name.isEmpty { trip.name = name }
-                }
-            }
-            .confirmationDialog("Delete this trip?", isPresented: isDeleting, titleVisibility: .visible,
-                                presenting: deletingTrip) { trip in
-                Button("Delete \(trip.name)", role: .destructive) { delete(trip) }
-            } message: { _ in
-                Text("Its checklist and reminder will be removed.")
-            }
+        }
+        .confirmationDialog("Delete this trip?", isPresented: isDeleting, titleVisibility: .visible,
+                            presenting: deletingTrip) { trip in
+            Button("Delete \(trip.name)", role: .destructive) { delete(trip) }
+        } message: { _ in
+            Text("Its checklist and reminder will be removed.")
         }
     }
 
     private var tripList: some View {
         List {
-            Button { showingEssentials = true } label: {
-                EssentialsCard(count: essentials.count)
-            }
-            .buttonStyle(.plain)
-            .listRowBackground(Color.clear)
-            .listRowSeparator(.hidden)
-            .listRowInsets(EdgeInsets(top: Space.s, leading: Space.l, bottom: Space.m, trailing: Space.l))
-
             ForEach(trips) { trip in
                 Button {
                     path.append(trip)
@@ -129,14 +110,6 @@ struct TripListView: View {
                     Button(role: .destructive) { deletingTrip = trip } label: { Label("Delete", systemImage: "trash") }
                 }
             }
-
-            Button("Privacy Policy") { showingPrivacy = true }
-                .font(.appCaption)
-                .foregroundStyle(Theme.textSecondary)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .listRowBackground(Color.clear)
-                .listRowSeparator(.hidden)
-                .padding(.top, Space.s)
         }
         .listStyle(.plain)
         .pageBackground()
@@ -159,15 +132,11 @@ struct TripListView: View {
                     .foregroundStyle(Theme.textSecondary)
                     .multilineTextAlignment(.center)
             }
-            Button("New trip") { showingNewTrip = true }
+            Button("New trip", action: onNewTrip)
                 .buttonStyle(PrimaryButtonStyle())
                 .padding(.top, Space.s)
-            Button("Set up essentials") { showingEssentials = true }
+            Button("Set up essentials", action: onOpenEssentials)
                 .buttonStyle(SoftButtonStyle())
-            Button("Privacy Policy") { showingPrivacy = true }
-                .font(.appCaption)
-                .foregroundStyle(Theme.textSecondary)
-                .frame(minHeight: 44)
         }
         .padding(Space.xxl)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -190,9 +159,7 @@ struct TripListView: View {
         let copy = Trip(name: "\(trip.name) copy", date: trip.date)
         copy.endDate = trip.endDate
         context.insert(copy)
-        for item in trip.items.sorted(by: { $0.createdAt < $1.createdAt }) {
-            copy.addItem(item.name, category: item.category)
-        }
+        copy.addItems(from: trip.items.sorted { $0.createdAt < $1.createdAt })
     }
 
     private func delete(_ trip: Trip) {

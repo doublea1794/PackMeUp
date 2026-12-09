@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Date rows for a trip form: optional start date, optional end date for multi-day trips.
+/// Date rows for a trip form: the two toggles first, then the date pickers stacked together
+/// (one date, or start above end for a multi-day trip).
 struct TripDateFields: View {
     @Binding var hasDate: Bool
     @Binding var start: Date
@@ -11,9 +12,9 @@ struct TripDateFields: View {
         Toggle("Add dates", isOn: $hasDate.animation())
             .tint(Theme.accent)
         if hasDate {
-            DatePicker(isMultiDay ? "Start" : "Date", selection: $start, displayedComponents: .date)
             Toggle("Multi-day trip", isOn: $isMultiDay.animation())
                 .tint(Theme.accent)
+            DatePicker(isMultiDay ? "Start" : "Date", selection: $start, displayedComponents: .date)
             if isMultiDay {
                 DatePicker("End", selection: $end, in: start..., displayedComponents: .date)
             }

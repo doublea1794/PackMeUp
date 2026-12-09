@@ -1,18 +1,25 @@
 import SwiftUI
+import SwiftData
 
-struct EditItemSheet: View {
-    let item: PackingItem
+/// Edit an item's name, category and quantity. Works for trip items, essentials and trip list items.
+struct EditItemSheet<Item: PackableItem>: View {
+    let item: Item
 
     @Environment(\.dismiss) private var dismiss
+    @Query(sort: \CustomCategory.createdAt) private var customCategories: [CustomCategory]
     @State private var name: String
-    @State private var category: ItemCategory
+    @State private var categoryKey: String
+    @State private var quantity: Int
+    @State private var creatingCategory = false
 
-    init(item: PackingItem) {
+    init(item: Item) {
         self.item = item
         _name = State(initialValue: item.name)
-        _category = State(initialValue: item.category)
+        _categoryKey = State(initialValue: item.categoryRaw)
+        _quantity = State(initialValue: item.quantity)
     }
 
+    private var catalog: CategoryCatalog { CategoryCatalog(custom: customCategories) }
     private var trimmed: String { name.trimmingCharacters(in: .whitespaces) }
 
     var body: some View {
@@ -21,10 +28,19 @@ struct EditItemSheet: View {
                 Section {
                     TextField("Item name", text: $name)
                         .font(.appBody)
-                    Picker("Category", selection: $category) {
-                        ForEach(ItemCategory.allCases) { category in
-                            Label(category.title, systemImage: category.symbol).tag(category)
+                    HStack {
+                        Text("Quantity")
+                        Spacer()
+                        QuantityStepper(value: $quantity)
+                    }
+                    Picker("Category", selection: $categoryKey) {
+                        ForEach(catalog.all) { option in
+                            Label(option.title, systemImage: option.symbol).tag(option.key)
                         }
+                    }
+                    Button { creatingCategory = true } label: {
+                        Label("New category", systemImage: "plus")
+                            .foregroundStyle(Theme.accentText)
                     }
                 }
                 .listRowBackground(Theme.surface)
@@ -40,7 +56,8 @@ struct EditItemSheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button {
                         item.name = trimmed
-                        item.category = category
+                        item.categoryRaw = categoryKey
+                        item.quantity = quantity
                         dismiss()
                     } label: {
                         Text("Save").foregroundStyle(trimmed.isEmpty ? Theme.textTertiary : Theme.onAccent)
@@ -51,10 +68,14 @@ struct EditItemSheet: View {
                     .disabled(trimmed.isEmpty)
                 }
             }
+            .sheet(isPresented: $creatingCategory) {
+                CategoryEditorSheet(category: nil) { created in categoryKey = created.key }
+            }
+            .onAppear { categoryKey = catalog.resolvedKey(categoryKey) }
         }
         .foregroundStyle(Theme.textPrimary)
         .tint(Theme.accentText)
         .presentationBackground(Theme.background)
-        .presentationDetents([.medium])
+        .presentationDetents([.medium, .large])
     }
 }

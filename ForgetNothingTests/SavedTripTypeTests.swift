@@ -11,6 +11,7 @@ struct SavedTripTypeTests {
     init() throws {
         container = try ModelContainer(
             for: Trip.self, PackingItem.self, EssentialItem.self, SavedTripType.self, SavedTripTypeItem.self,
+            CustomCategory.self,
             configurations: ModelConfiguration(isStoredInMemoryOnly: true)
         )
     }
@@ -53,7 +54,7 @@ struct SavedTripTypeTests {
 
         #expect(type.name == "Skiing")
         #expect(type.orderedItems.map(\.name) == ["Ski jacket", "Goggles", "Lift pass", "Phone charger"])
-        #expect(type.orderedItems.map(\.category) == [.clothes, .other, .documents, .tech])
+        #expect(type.orderedItems.map(\.categoryRaw) == ["clothes", "other", "documents", "tech"])
     }
 
     @Test func savedTypeIsIndependentOfTheTrip() throws {
@@ -86,7 +87,7 @@ struct SavedTripTypeTests {
 
         let trip = Trip(name: "Ski weekend 2")
         context.insert(trip)
-        for item in type.orderedItems { trip.addItem(item.name, category: item.category) }
+        trip.addItems(from: type.orderedItems)
 
         #expect(trip.items.count == 4)
         #expect(trip.packedCount == 0)

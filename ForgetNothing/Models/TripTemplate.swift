@@ -1,6 +1,7 @@
 import Foundation
 
-/// Preset packing lists a new trip can start from.
+/// The original contents of the preset lists. Copied into `SavedTripType` on first launch so users can
+/// edit them, and used again when a preset is reset.
 enum TripTemplate: String, CaseIterable, Identifiable {
     case weekend, beach, business, camping
 

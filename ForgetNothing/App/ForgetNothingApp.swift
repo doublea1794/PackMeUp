@@ -14,11 +14,12 @@ struct ForgetNothingApp: App {
 
         do {
             container = try ModelContainer(for: Trip.self, PackingItem.self, EssentialItem.self,
-                                           SavedTripType.self, SavedTripTypeItem.self)
+                                           SavedTripType.self, SavedTripTypeItem.self, CustomCategory.self)
         } catch {
             fatalError("Could not open the trips database: \(error)")
         }
         EssentialItem.seedIfNeeded(in: container.mainContext)
+        SavedTripType.seedPresetsIfNeeded(in: container.mainContext)
 
         // Launch with `-demoData` to fill an empty app with sample trips (used for previews and testing).
         if CommandLine.arguments.contains("-demoData") {
@@ -28,7 +29,7 @@ struct ForgetNothingApp: App {
 
     var body: some Scene {
         WindowGroup {
-            TripListView()
+            AppShell()
                 .font(.appBody)
                 .foregroundStyle(Theme.textPrimary)
                 .tint(Theme.accentText)

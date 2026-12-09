@@ -13,6 +13,7 @@ struct ItemRow: View {
                 .font(.appBody)
                 .strikethrough(item.isPacked, color: Theme.textTertiary)
                 .foregroundStyle(item.isPacked ? Theme.textSecondary : Theme.textPrimary)
+            QuantityBadge(quantity: item.quantity)
             Spacer(minLength: 0)
         }
         .frame(minHeight: 52)
@@ -24,7 +25,7 @@ struct ItemRow: View {
             Button(action: onEdit) { Label("Edit", systemImage: "pencil") }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(item.name)
+        .accessibilityLabel(item.quantity > 1 ? "\(item.name), \(item.quantity)" : item.name)
         .accessibilityValue(item.isPacked ? "Packed" : "Not packed")
         .accessibilityAddTraits(.isButton)
         .accessibilityAction(named: "Edit", onEdit)

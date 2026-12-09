@@ -5,14 +5,12 @@ import SwiftData
 struct EssentialsView: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \EssentialItem.createdAt) private var essentials: [EssentialItem]
+    @Query(sort: \CustomCategory.createdAt) private var customCategories: [CustomCategory]
 
     @State private var showingAdd = false
     @State private var editing: EssentialItem?
-    @State private var editText = ""
 
-    private var usedCategories: [ItemCategory] {
-        ItemCategory.allCases.filter { category in essentials.contains { $0.category == category } }
-    }
+    private var catalog: CategoryCatalog { CategoryCatalog(custom: customCategories) }
 
     var body: some View {
         List {
@@ -23,7 +21,7 @@ struct EssentialsView: View {
                 .listRowInsets(EdgeInsets(top: 0, leading: Space.l, bottom: Space.s, trailing: Space.l))
 
             if essentials.isEmpty {
-                Text("No essentials yet. Tap Add essential to start.")
+                Text("No essentials yet. Tap + below to add one.")
                     .font(.appSubhead)
                     .foregroundStyle(Theme.textSecondary)
                     .frame(maxWidth: .infinity)
@@ -31,15 +29,11 @@ struct EssentialsView: View {
                     .listRowBackground(Color.clear)
             }
 
-            ForEach(usedCategories) { category in
+            ForEach(catalog.used(by: essentials)) { category in
                 Section {
-                    ForEach(essentials.filter { $0.category == category }) { essential in
-                        Button { startEditing(essential) } label: {
-                            Text(essential.name)
-                                .font(.appBody)
-                                .foregroundStyle(Theme.textPrimary)
-                                .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
-                                .contentShape(Rectangle())
+                    ForEach(catalog.items(essentials, in: category.key)) { essential in
+                        Button { editing = essential } label: {
+                            ListItemLabel(name: essential.name, quantity: essential.quantity)
                         }
                         .buttonStyle(.plain)
                         .listRowBackground(Theme.surface)
@@ -52,17 +46,10 @@ struct EssentialsView: View {
                             }
                             .tint(Theme.danger)
                         }
-                        .accessibilityHint("Renames this essential")
+                        .accessibilityHint("Edits this essential")
                     }
                 } header: {
-                    HStack(spacing: Space.m) {
-                        CategoryChip(symbol: category.symbol, size: 30)
-                        Text(category.title)
-                            .font(.appSection)
-                            .foregroundStyle(Theme.textPrimary)
-                    }
-                    .textCase(nil)
-                    .frame(minHeight: 44)
+                    ListSectionHeader(category: category)
                 }
             }
         }
@@ -71,73 +58,54 @@ struct EssentialsView: View {
         .pageBackground()
         .navigationTitle("Essentials")
         .navigationBarTitleDisplayMode(.large)
-        .safeAreaInset(edge: .bottom) {
-            Button { showingAdd = true } label: {
-                HStack(spacing: Space.s) {
-                    Image(systemName: "plus")
-                        .font(.system(size: 17, weight: .semibold))
-                    Text("Add essential")
+        .addButtonAction("Add essential") { showingAdd = true }
+        .sheet(isPresented: $showingAdd) {
+            AddItemSheet(title: "Add essential", initialCategory: ItemCategory.tech.rawValue) { item in
+                let duplicate = essentials.contains { $0.name.lowercased() == item.name.lowercased() }
+                guard !duplicate else { return }
+                withAnimation {
+                    context.insert(EssentialItem(name: item.name, categoryKey: item.categoryKey, quantity: item.quantity))
                 }
             }
-            .buttonStyle(PrimaryButtonStyle())
-            .shadow(color: .black.opacity(0.12), radius: 12, x: 0, y: 6)
-            .padding(.bottom, Space.s)
         }
-        .sheet(isPresented: $showingAdd) {
-            AddItemSheet(title: "Add essential", initialCategory: .tech) { name, category in
-                let duplicate = essentials.contains { $0.name.lowercased() == name.lowercased() }
-                guard !duplicate else { return }
-                withAnimation { context.insert(EssentialItem(name: name, category: category)) }
-            }
+        .sheet(item: $editing) { essential in
+            EditItemSheet(item: essential)
         }
-        .alert("Rename essential", isPresented: isEditing) {
-            TextField("Name", text: $editText)
-            Button("Cancel", role: .cancel) {}
-            Button("Save") {
-                let name = editText.trimmingCharacters(in: .whitespaces)
-                if let essential = editing, !name.isEmpty { essential.name = name }
-            }
-        }
-    }
-
-    private var isEditing: Binding<Bool> {
-        Binding(get: { editing != nil }, set: { if !$0 { editing = nil } })
-    }
-
-    private func startEditing(_ essential: EssentialItem) {
-        editText = essential.name
-        editing = essential
     }
 }
 
-/// Entry card at the top of the Trips list.
-struct EssentialsCard: View {
-    let count: Int
+/// Item name with its quantity, for the Essentials and trip list editors.
+struct ListItemLabel: View {
+    let name: String
+    let quantity: Int
+
+    var body: some View {
+        HStack(spacing: Space.s) {
+            Text(name)
+                .font(.appBody)
+                .foregroundStyle(Theme.textPrimary)
+            QuantityBadge(quantity: quantity)
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(quantity > 1 ? "\(name), \(quantity)" : name)
+    }
+}
+
+/// Category heading for the Essentials and trip list editors.
+struct ListSectionHeader: View {
+    let category: CategoryOption
 
     var body: some View {
         HStack(spacing: Space.m) {
-            Image(systemName: "star.fill")
-                .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(Theme.earth)
-                .frame(width: 40, height: 40)
-                .background(Theme.earthSoft, in: RoundedRectangle(cornerRadius: Radius.chip + 2, style: .continuous))
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Essentials")
-                    .font(.appHeadline)
-                    .foregroundStyle(Theme.textPrimary)
-                Text(count == 0 ? "Items you always pack" : "\(count) item\(count == 1 ? "" : "s") added to every trip")
-                    .font(.appCaption)
-                    .foregroundStyle(Theme.textSecondary)
-            }
-            Spacer(minLength: 0)
-            Image(systemName: "chevron.right")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Theme.textTertiary)
+            CategoryChip(symbol: category.symbol, size: 30)
+            Text(category.title)
+                .font(.appSection)
+                .foregroundStyle(Theme.textPrimary)
         }
-        .card(padding: Space.l)
-        .contentShape(RoundedRectangle(cornerRadius: Radius.card))
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
+        .textCase(nil)
+        .frame(minHeight: 44)
     }
 }

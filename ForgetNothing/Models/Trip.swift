@@ -29,24 +29,27 @@ final class Trip {
 
     var isFullyPacked: Bool { !items.isEmpty && packedCount == items.count }
 
-    /// Categories that currently have at least one item, in display order.
-    var usedCategories: [ItemCategory] {
-        ItemCategory.allCases.filter { category in items.contains { $0.category == category } }
-    }
-
-    /// Unpacked items first (oldest first), then packed items.
-    func items(in category: ItemCategory) -> [PackingItem] {
-        items
-            .filter { $0.category == category }
+    /// Items in one category: unpacked first (oldest first), then packed.
+    func items(in categoryKey: String, catalog: CategoryCatalog) -> [PackingItem] {
+        catalog.items(items, in: categoryKey)
             .sorted { a, b in
                 if a.isPacked != b.isPacked { return !a.isPacked }
                 return a.createdAt < b.createdAt
             }
     }
 
-    func addItem(_ name: String, category: ItemCategory) {
-        let item = PackingItem(name: name, category: category)
+    func addItem(_ name: String, categoryKey: String, quantity: Int = 1) {
+        let item = PackingItem(name: name, categoryKey: categoryKey, quantity: max(1, quantity))
         items.append(item)
+    }
+
+    func addItem(_ name: String, category: ItemCategory, quantity: Int = 1) {
+        addItem(name, categoryKey: category.rawValue, quantity: quantity)
+    }
+
+    /// Copies another list's items in order (names, categories and quantities; everything unpacked).
+    func addItems<Item: PackableItem>(from source: [Item]) {
+        for item in source { addItem(item.name, categoryKey: item.categoryRaw, quantity: item.quantity) }
     }
 
     func uncheckAll() {
@@ -60,7 +63,7 @@ final class Trip {
         var added = 0
         for essential in essentials.sorted(by: { $0.createdAt < $1.createdAt })
         where !existing.contains(essential.name.lowercased()) {
-            addItem(essential.name, category: essential.category)
+            addItem(essential.name, categoryKey: essential.categoryRaw, quantity: essential.quantity)
             existing.insert(essential.name.lowercased())
             added += 1
         }
@@ -105,20 +108,17 @@ final class Trip {
 }
 
 @Model
-final class PackingItem {
+final class PackingItem: PackableItem {
     var name: String
     var categoryRaw: String
+    var quantity: Int = 1
     var isPacked: Bool = false
     var createdAt: Date = Date()
     var trip: Trip?
 
-    init(name: String, category: ItemCategory) {
+    init(name: String, categoryKey: String, quantity: Int = 1) {
         self.name = name
-        self.categoryRaw = category.rawValue
-    }
-
-    var category: ItemCategory {
-        get { ItemCategory(rawValue: categoryRaw) ?? .other }
-        set { categoryRaw = newValue.rawValue }
+        self.categoryRaw = categoryKey
+        self.quantity = quantity
     }
 }

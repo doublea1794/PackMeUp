@@ -8,7 +8,7 @@ struct TripDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    @State private var collapsed: Set<ItemCategory> = []
+    @State private var collapsed: Set<String> = []
     @State private var editingItem: PackingItem?
     @State private var showingRename = false
     @State private var renameText = ""
@@ -18,9 +18,13 @@ struct TripDetailView: View {
     @State private var showingDates = false
     @State private var essentialsMessage: String?
     @Query(sort: \EssentialItem.createdAt) private var essentials: [EssentialItem]
-    @State private var lastCategory: ItemCategory = .clothes
+    @State private var lastCategory = ItemCategory.clothes.rawValue
     @Environment(Entitlements.self) private var entitlements
-    @Query private var savedTypes: [SavedTripType]
+    /// The user's own trip types (presets don't count toward the free limit).
+    @Query(filter: #Predicate<SavedTripType> { $0.presetKey == nil }) private var savedTypes: [SavedTripType]
+    @Query(sort: \CustomCategory.createdAt) private var customCategories: [CustomCategory]
+
+    private var catalog: CategoryCatalog { CategoryCatalog(custom: customCategories) }
     @State private var showingSaveType = false
     @State private var saveTypeName = ""
     @State private var showingPaywall = false
@@ -33,7 +37,7 @@ struct TripDetailView: View {
                 .listRowSeparator(.hidden)
 
             if trip.items.isEmpty {
-                Text("Tap Add item to start your list.")
+                Text("Tap + below to start your list.")
                     .font(.appSubhead)
                     .foregroundStyle(Theme.textSecondary)
                     .frame(maxWidth: .infinity)
@@ -41,10 +45,10 @@ struct TripDetailView: View {
                     .listRowBackground(Color.clear)
             }
 
-            ForEach(trip.usedCategories) { category in
+            ForEach(catalog.used(by: trip.items)) { category in
                 Section {
-                    if !collapsed.contains(category) {
-                        ForEach(trip.items(in: category)) { item in
+                    if !collapsed.contains(category.key) {
+                        ForEach(trip.items(in: category.key, catalog: catalog)) { item in
                             ItemRow(item: item, onToggle: { toggle(item) }, onEdit: { editingItem = item })
                                 .listRowInsets(EdgeInsets(top: 0, leading: Space.l, bottom: 0, trailing: Space.l))
                                 .listRowBackground(Theme.surface)
@@ -65,10 +69,14 @@ struct TripDetailView: View {
                     }
                 } header: {
                     CategoryHeader(category: category,
-                                   items: trip.items.filter { $0.category == category },
-                                   isCollapsed: collapsed.contains(category)) {
+                                   items: catalog.items(trip.items, in: category.key),
+                                   isCollapsed: collapsed.contains(category.key)) {
                         withAnimation(reduceMotion ? nil : .snappy) {
-                            if collapsed.contains(category) { collapsed.remove(category) } else { collapsed.insert(category) }
+                            if collapsed.contains(category.key) {
+                                collapsed.remove(category.key)
+                            } else {
+                                collapsed.insert(category.key)
+                            }
                         }
                     }
                 }
@@ -80,26 +88,13 @@ struct TripDetailView: View {
         .pageBackground()
         .navigationTitle(trip.name)
         .navigationBarTitleDisplayMode(.large)
-        .safeAreaInset(edge: .bottom) {
-            Button {
-                showingAddItem = true
-            } label: {
-                HStack(spacing: Space.s) {
-                    Image(systemName: "plus")
-                        .font(.system(size: 17, weight: .semibold))
-                    Text("Add item")
-                }
-            }
-            .buttonStyle(PrimaryButtonStyle())
-            .shadow(color: .black.opacity(0.12), radius: 12, x: 0, y: 6)
-            .padding(.bottom, Space.s)
-        }
+        .addButtonAction("Add item to \(trip.name)") { showingAddItem = true }
         .sheet(isPresented: $showingAddItem) {
-            AddItemSheet(initialCategory: lastCategory) { name, category in
-                lastCategory = category
+            AddItemSheet(initialCategory: lastCategory) { item in
+                lastCategory = item.categoryKey
                 withAnimation(reduceMotion ? nil : .snappy) {
-                    trip.addItem(name, category: category)
-                    collapsed.remove(category)
+                    trip.addItem(item.name, categoryKey: item.categoryKey, quantity: item.quantity)
+                    collapsed.remove(catalog.resolvedKey(item.categoryKey))
                 }
             }
         }
@@ -300,7 +295,7 @@ struct ProgressHeader: View {
 // MARK: - Category header
 
 struct CategoryHeader: View {
-    let category: ItemCategory
+    let category: CategoryOption
     let items: [PackingItem]
     let isCollapsed: Bool
     var onToggle: () -> Void
