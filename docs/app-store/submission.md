@@ -115,18 +115,18 @@ Pro unlocks unlimited saved trip types (free users can save one). To reach the p
 When every field is filled, each subscription's status shows **Ready to Submit**. That's correct:
 a first subscription is submitted together with the app version in Part 9.
 
-## Part 6. TestFlight (get testers using build 5 now)
+## Part 6. TestFlight (get testers using build 6 now)
 
 Open https://appstoreconnect.apple.com/apps/6835541634/testflight/ios
 
-Build 5 should be listed under **iOS Builds** with status **Ready to Test** (or "Missing Compliance";
+Build 6 should be listed under **iOS Builds** with status **Ready to Test** (or "Missing Compliance";
 it shouldn't be, because the app declares no encryption).
 
 **Internal testers** (you and up to 100 people on your team, no review needed):
 1. If testers aren't on your team, add them first at https://appstoreconnect.apple.com/access/users
    (role **Developer** or **Marketing** is enough) and they accept the email invite.
 2. TestFlight > **Internal Testing** > **+** > name it "Team" > add testers > enable
-   **Automatic Distribution** > add build 5.
+   **Automatic Distribution** > add build 6.
 3. Testers install the **TestFlight** app from the App Store and accept the invite.
 
 **External testers** (friends, anyone with an email, needs a quick beta review):
@@ -134,7 +134,7 @@ it shouldn't be, because the app declares no encryption).
    **Privacy Policy URL** (above), and contact info. Save.
 2. **External Testing** > **+** > name the group "Friends" > **Add Testers** (emails) or enable a
    **Public Link**.
-3. Add build 5 to the group. Write "What to Test" (e.g. "Create trips from templates, save a trip
+3. Add build 6 to the group. Write "What to Test" (e.g. "Create trips from templates, save a trip
    as a trip type, try the Pro subscription; purchases in TestFlight are free.") and **Submit for Review**.
    Beta review usually takes under a day.
 
@@ -143,7 +143,7 @@ it shouldn't be, because the app declares no encryption).
 Purchases in TestFlight builds are **free**: they use your normal Apple ID, nothing is charged, and
 subscriptions renew quickly (a month lasts minutes, then it stops after a few renewals).
 
-1. Install build 5 from TestFlight.
+1. Install build 6 from TestFlight.
 2. Open a trip > ••• > **Save as trip type** > Save. Do it again on another trip: the paywall appears.
 3. Check prices and "7-day free trial" text are shown, pick **Yearly**, tap **Start 7-day free trial**,
    confirm with Face ID. You should see "You have Pro. Thank you!", and saving a second trip type now works.
