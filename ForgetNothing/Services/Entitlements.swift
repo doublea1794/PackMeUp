@@ -6,7 +6,7 @@ import StoreKit
 ///
 /// `isPro` is derived from StoreKit's verified current entitlements, so it survives
 /// reinstalls and stays correct after renewals, refunds, and expirations.
-/// Nothing in the app is gated on it yet; see docs/pro-tier.md.
+/// It gates saving more than one trip type (see SavedTripType.freeLimit and docs/pro-tier.md).
 @MainActor
 @Observable
 final class Entitlements {

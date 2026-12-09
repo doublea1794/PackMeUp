@@ -19,6 +19,11 @@ struct TripDetailView: View {
     @State private var essentialsMessage: String?
     @Query(sort: \EssentialItem.createdAt) private var essentials: [EssentialItem]
     @State private var lastCategory: ItemCategory = .clothes
+    @Environment(Entitlements.self) private var entitlements
+    @Query private var savedTypes: [SavedTripType]
+    @State private var showingSaveType = false
+    @State private var saveTypeName = ""
+    @State private var showingPaywall = false
 
     var body: some View {
         List {
@@ -114,6 +119,16 @@ struct TripDetailView: View {
                                                              set: { if !$0 { essentialsMessage = nil } })) {
             Button("OK", role: .cancel) {}
         }
+        .alert("Save as trip type", isPresented: $showingSaveType) {
+            TextField("Trip type name", text: $saveTypeName)
+            Button("Cancel", role: .cancel) {}
+            Button("Save", action: saveAsTripType)
+        } message: {
+            Text("Start new trips from this list. Items are saved unchecked.")
+        }
+        .sheet(isPresented: $showingPaywall) {
+            ProPaywallView()
+        }
         .alert("Rename trip", isPresented: $showingRename) {
             TextField("Trip name", text: $renameText)
             Button("Cancel", role: .cancel) {}
@@ -150,6 +165,8 @@ struct TripDetailView: View {
             } label: { Label("Rename", systemImage: "pencil") }
             Button(action: resetAll) { Label("Uncheck all", systemImage: "arrow.counterclockwise") }
                 .disabled(trip.packedCount == 0)
+            Button(action: startSaveAsTripType) { Label("Save as trip type", systemImage: "square.stack") }
+                .disabled(trip.items.isEmpty)
             Divider()
             Button(role: .destructive) { confirmingDelete = true } label: { Label("Delete trip", systemImage: "trash") }
         } label: {
@@ -178,6 +195,22 @@ struct TripDetailView: View {
         essentialsMessage = added == 0
             ? "All your essentials are already on this list."
             : "Added \(added) essential\(added == 1 ? "" : "s")."
+    }
+
+    /// Free users get one saved trip type; more needs Pro.
+    private func startSaveAsTripType() {
+        guard entitlements.isPro || savedTypes.count < SavedTripType.freeLimit else {
+            showingPaywall = true
+            return
+        }
+        saveTypeName = trip.name
+        showingSaveType = true
+    }
+
+    private func saveAsTripType() {
+        let name = saveTypeName.trimmingCharacters(in: .whitespaces)
+        context.insert(SavedTripType.make(from: trip, name: name.isEmpty ? trip.name : name))
+        essentialsMessage = "Saved. Pick it under Your trip types when you create a new trip."
     }
 
     private func resetAll() {

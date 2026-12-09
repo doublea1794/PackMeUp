@@ -8,13 +8,10 @@ struct ProPaywallView: View {
     @State private var showingPrivacy = false
     @State private var selectedID: Product.ID?
 
+    /// Only list features that ship in this build: App Review rejects paywalls for features that don't exist yet.
     private let features: [(symbol: String, title: String, detail: String)] = [
-        ("cloud.sun", "Weather-smart suggestions",
-         "Items picked for your destination's forecast and trip length."),
-        ("envelope.open", "Import from booking emails",
-         "Share a confirmation to create the trip with its dates."),
         ("square.stack", "Unlimited saved trip types",
-         "Turn any trip into a reusable list of your own."),
+         "Turn any trip into a reusable list of your own. The free version keeps one."),
     ]
 
     var body: some View {

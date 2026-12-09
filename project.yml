@@ -36,6 +36,8 @@ targets:
       path: ForgetNothing/Info.plist
       properties:
         CFBundleDisplayName: "Forget Nothing"
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         UIUserInterfaceStyle: Light   # light only for now; dark palette stays in Theme for later
         ITSAppUsesNonExemptEncryption: false
         UILaunchScreen: {}

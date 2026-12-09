@@ -13,7 +13,8 @@ struct ForgetNothingApp: App {
         UNUserNotificationCenter.current().delegate = notificationDelegate
 
         do {
-            container = try ModelContainer(for: Trip.self, PackingItem.self, EssentialItem.self)
+            container = try ModelContainer(for: Trip.self, PackingItem.self, EssentialItem.self,
+                                           SavedTripType.self, SavedTripTypeItem.self)
         } catch {
             fatalError("Could not open the trips database: \(error)")
         }
