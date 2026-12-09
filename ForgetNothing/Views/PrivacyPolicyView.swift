@@ -16,14 +16,14 @@ struct PrivacyPolicyView: View {
 
     private let sections: [Section] = [
         Section(title: "What stays on your device", body: [
-            "PackMeUp saves your trip names and dates, packing list items and whether they're packed, your Essentials list, and \"pack by\" reminder times.",
-            "This information is stored only on your iPhone. It isn't sent to us or anyone else, and it isn't synced to iCloud. Deleting PackMeUp deletes all of it.",
+            "Forget Nothing saves your trip names and dates, packing list items and whether they're packed, your Essentials list, and \"pack by\" reminder times.",
+            "This information is stored only on your iPhone. It isn't sent to us or anyone else, and it isn't synced to iCloud. Deleting Forget Nothing deletes all of it.",
         ]),
         Section(title: "Reminders", body: [
             "Reminders are local notifications scheduled by iOS on your device. No server is involved, and you can turn notifications off at any time in Settings.",
         ]),
-        Section(title: "PackMeUp Pro purchases", body: [
-            "PackMeUp Pro is an optional subscription sold through the App Store. Apple processes the payment and manages the subscription. We don't receive your name, Apple ID, or payment information.",
+        Section(title: "Forget Nothing Pro purchases", body: [
+            "Forget Nothing Pro is an optional subscription sold through the App Store. Apple processes the payment and manages the subscription. We don't receive your name, Apple ID, or payment information.",
             "The app checks your subscription status with Apple on your device. Manage or cancel the subscription in Settings, under your Apple ID and Subscriptions.",
         ]),
         Section(title: "What we don't collect", body: [
@@ -34,7 +34,7 @@ struct PrivacyPolicyView: View {
             "Planned Pro features, such as weather-based suggestions and creating trips from booking emails, may need to send limited information like a destination or trip dates off your device. Before any feature like that ships, we'll update this policy to say exactly what is sent and why, and you'll be able to choose whether to use it.",
         ]),
         Section(title: "Children", body: [
-            "PackMeUp is not directed at children under 13 and collects no personal data from anyone.",
+            "Forget Nothing is not directed at children under 13 and collects no personal data from anyone.",
         ]),
         Section(title: "Your choices", body: [
             "Edit or delete trips and items in the app, or delete the app to remove everything. We hold no copy of your data.",
@@ -52,7 +52,7 @@ struct PrivacyPolicyView: View {
                         Text("The short version")
                             .font(.appHeadline)
                             .foregroundStyle(Theme.accentText)
-                        Text("PackMeUp doesn't collect, store or share any of your personal data. Your trips and lists stay on your iPhone. There are no accounts, ads, analytics or tracking.")
+                        Text("Forget Nothing doesn't collect, store or share any of your personal data. Your trips and lists stay on your iPhone. There are no accounts, ads, analytics or tracking.")
                             .font(.appBody)
                             .foregroundStyle(Theme.textPrimary)
                     }

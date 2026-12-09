@@ -3,7 +3,7 @@ import SwiftData
 import UserNotifications
 
 @main
-struct PackMeUpApp: App {
+struct ForgetNothingApp: App {
     private let notificationDelegate = NotificationDelegate()
     let container: ModelContainer
     @State private var entitlements = Entitlements()

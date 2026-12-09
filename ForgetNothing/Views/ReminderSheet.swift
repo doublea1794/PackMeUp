@@ -27,7 +27,7 @@ struct ReminderSheet: View {
                 } footer: {
                     Group {
                         if permissionDenied {
-                            Text("Notifications are turned off for PackMeUp. Turn them on in Settings to get this reminder.")
+                            Text("Notifications are turned off for Forget Nothing. Turn them on in Settings to get this reminder.")
                                 .foregroundStyle(Theme.dangerText)
                         } else if isOn {
                             Text("You'll get a notification at this time.")

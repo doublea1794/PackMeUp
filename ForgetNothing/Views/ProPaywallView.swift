@@ -1,7 +1,7 @@
 import SwiftUI
 import StoreKit
 
-/// Sheet that sells PackMeUp Pro. Prices and periods come from StoreKit, never hard-coded.
+/// Sheet that sells Forget Nothing Pro. Prices and periods come from StoreKit, never hard-coded.
 struct ProPaywallView: View {
     @Environment(Entitlements.self) private var entitlements
     @Environment(\.dismiss) private var dismiss
@@ -56,7 +56,7 @@ struct ProPaywallView: View {
                 .frame(width: 64, height: 64)
                 .background(Theme.accentSoft, in: Circle())
                 .accessibilityHidden(true)
-            Text("PackMeUp Pro")
+            Text("Forget Nothing Pro")
                 .font(.inter(28, .bold, relativeTo: .largeTitle))
                 .foregroundStyle(Theme.textPrimary)
             Text("Pack smarter for every trip.")

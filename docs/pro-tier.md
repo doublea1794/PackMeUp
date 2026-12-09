@@ -1,7 +1,7 @@
-# PackMeUp Pro: plan
+# Forget Nothing Pro: plan
 
 Status: planning plus purchase plumbing only (November 2026). No feature is gated yet.
-The StoreKit groundwork is `Services/Entitlements.swift`, `PackMeUp.storekit`, and
+The StoreKit groundwork is `Services/Entitlements.swift`, `ForgetNothing.storekit`, and
 `Views/ProPaywallView.swift`. The paywall opens from the "Pro" pill on the Trips screen.
 
 ## 1. Free vs Pro
@@ -48,7 +48,7 @@ Packing is seasonal (a few trips a year), so **yearly** is the plan to push: mon
 subscribers would cancel between trips. Join the App Store Small Business Program (15% fee
 instead of 30%) before launch.
 
-The local test products in `PackMeUp.storekit` (group "PackMeUp Pro") are
+The local test products in `ForgetNothing.storekit` (group "Forget Nothing Pro") are
 `com.mrcw3m4auz.packmeup.pro.monthly` ($3.99/month) and
 `com.mrcw3m4auz.packmeup.pro.yearly` ($29.99/year). Use the same product IDs when the real
 products are created in App Store Connect, or update `Entitlements.productIDs`. The paywall
@@ -108,7 +108,7 @@ Options, from least to most invasive:
 
 | Option | How | Privacy / review impact | Effort |
 |---|---|---|---|
-| **Share sheet** (recommended first) | Share Extension: from Mail, the user shares a message, PDF, or text to PackMeUp. Parse on device: JSON-LD `schema.org` reservation markup when present (many airlines and hotels embed `FlightReservation`/`LodgingReservation`), otherwise `NSDataDetector` for dates and addresses plus Foundation Models for extraction. | The app never gets mailbox access, and nothing leaves the device when parsing is on device. Easiest review. | Medium |
+| **Share sheet** (recommended first) | Share Extension: from Mail, the user shares a message, PDF, or text to Forget Nothing. Parse on device: JSON-LD `schema.org` reservation markup when present (many airlines and hotels embed `FlightReservation`/`LodgingReservation`), otherwise `NSDataDetector` for dates and addresses plus Foundation Models for extraction. | The app never gets mailbox access, and nothing leaves the device when parsing is on device. Easiest review. | Medium |
 | **Calendar import** | EventKit: many bookings already add calendar events, so offer "Create trip from event". | Calendar permission prompt (iOS 17 full-access vs write-only, and you need read here). Data stays on device. | Low |
 | **Forwarding address** (TripIt-style) | User forwards confirmations to `trips@<your domain>`. An inbound email service parses them and pushes to the app. | You store users' email content on a server: privacy policy, retention, deletion, and account linking. Requires accounts. | High |
 | **Gmail API** | OAuth with `gmail.readonly`. | Restricted scope: Google requires a yearly third-party security assessment (CASA), which costs thousands of dollars and is hard to justify for an indie app. Apple Mail has no third-party read API at all. | Very high |
@@ -168,7 +168,7 @@ Privacy nutrition label changes (today the app is presumably "Data Not Collected
 
 ## 6. Testing the scaffold
 
-- The scheme points at `PackMeUp/PackMeUp.storekit` (set in `project.yml`), so running from
+- The scheme points at `ForgetNothing/ForgetNothing.storekit` (set in `project.yml`), so running from
   Xcode loads the local product with no App Store Connect setup. Use Debug → StoreKit →
   Manage Transactions to refund or expire the test purchase.
 - `isPro` comes from `Transaction.currentEntitlements` (verified, not revoked), and

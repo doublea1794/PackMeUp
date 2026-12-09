@@ -2,7 +2,7 @@ import Foundation
 import Observation
 import StoreKit
 
-/// Loads PackMeUp Pro products, handles purchase and restore, and exposes `isPro`.
+/// Loads Forget Nothing Pro products, handles purchase and restore, and exposes `isPro`.
 ///
 /// `isPro` is derived from StoreKit's verified current entitlements, so it survives
 /// reinstalls and stays correct after renewals, refunds, and expirations.
@@ -10,7 +10,7 @@ import StoreKit
 @MainActor
 @Observable
 final class Entitlements {
-    /// Must match the product IDs in PackMeUp.storekit and App Store Connect.
+    /// Must match the product IDs in ForgetNothing.storekit and App Store Connect.
     static let productIDs: Set<String> = [
         "com.mrcw3m4auz.packmeup.pro.monthly",
         "com.mrcw3m4auz.packmeup.pro.yearly",

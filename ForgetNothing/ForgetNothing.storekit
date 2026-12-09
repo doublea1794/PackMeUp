@@ -14,7 +14,7 @@
     {
       "id": "B2C3D4E5",
       "localizations": [],
-      "name": "PackMeUp Pro",
+      "name": "Forget Nothing Pro",
       "subscriptions": [
         {
           "adHocOffers": [],
@@ -31,7 +31,7 @@
           "localizations": [
             {
               "description": "Smart suggestions, email import, unlimited trip types.",
-              "displayName": "PackMeUp Pro",
+              "displayName": "Forget Nothing Pro",
               "locale": "en_US"
             }
           ],
@@ -57,7 +57,7 @@
           "localizations": [
             {
               "description": "Smart suggestions, email import, unlimited trip types.",
-              "displayName": "PackMeUp Pro",
+              "displayName": "Forget Nothing Pro",
               "locale": "en_US"
             }
           ],

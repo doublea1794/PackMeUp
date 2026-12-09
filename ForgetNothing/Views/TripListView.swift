@@ -40,7 +40,7 @@ struct TripListView: View {
                         .padding(.horizontal, Space.xs)
                         .fixedSize()
                     }
-                    .accessibilityLabel("PackMeUp Pro")
+                    .accessibilityLabel("Forget Nothing Pro")
                 }
                 if !trips.isEmpty {
                     ToolbarItem(placement: .primaryAction) {
