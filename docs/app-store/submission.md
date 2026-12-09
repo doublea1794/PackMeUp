@@ -13,7 +13,7 @@ Bundle ID `com.mrcw3m4auz.packmeup` · App Store Connect app ID 6835541634 · Bu
 | `ITSAppUsesNonExemptEncryption = NO` (no export compliance questions) | Done |
 | App icon 1024×1024 | Done |
 | Screenshots | 6.9" iPhone and 13" iPad trip list in `screenshots/`. Add 2–3 more per device (see below) |
-| Privacy policy URL that is publicly reachable | **To do** (see "Privacy policy URL") |
+| Privacy policy URL that is publicly reachable | Done (GitHub Pages) |
 | App Store Connect fields below | **To do (you)** |
 
 ## App Store Connect: App Information
@@ -23,7 +23,7 @@ Bundle ID `com.mrcw3m4auz.packmeup` · App Store Connect app ID 6835541634 · Bu
 - **Category:** Travel. Secondary: Productivity
 - **Content rights:** No third-party content
 - **Age rating:** answer "None/No" to every question → 4+
-- **Privacy Policy URL:** see below
+- **Privacy Policy URL:** https://doublea1794.github.io/PackMeUp/privacy-policy.html
 - **License agreement:** Apple standard EULA (matches the paywall's Terms of Use link)
 
 ## Version 1.0 page
@@ -60,7 +60,7 @@ Save one trip type for free. Pro unlocks unlimited saved trip types.
 • Payment is charged to your Apple ID at confirmation of purchase. The subscription renews automatically unless cancelled at least 24 hours before the end of the current period. Manage or cancel anytime in Settings.
 
 Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
-Privacy Policy: <your privacy policy URL>
+Privacy Policy: https://doublea1794.github.io/PackMeUp/privacy-policy.html
 ```
 
 **Keywords (≤100):**
