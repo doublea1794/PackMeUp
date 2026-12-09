@@ -1,0 +1,55 @@
+import SwiftUI
+import SwiftData
+import UserNotifications
+
+@main
+struct PackMeUpApp: App {
+    private let notificationDelegate = NotificationDelegate()
+    let container: ModelContainer
+    @State private var entitlements = Entitlements()
+
+    init() {
+        Theme.configureAppearance()
+        UNUserNotificationCenter.current().delegate = notificationDelegate
+
+        do {
+            container = try ModelContainer(for: Trip.self, PackingItem.self, EssentialItem.self)
+        } catch {
+            fatalError("Could not open the trips database: \(error)")
+        }
+        EssentialItem.seedIfNeeded(in: container.mainContext)
+
+        // Launch with `-demoData` to fill an empty app with sample trips (used for previews and testing).
+        if CommandLine.arguments.contains("-demoData") {
+            DemoData.insertIfEmpty(into: container.mainContext)
+        }
+    }
+
+    var body: some Scene {
+        WindowGroup {
+            TripListView()
+                .font(.appBody)
+                .foregroundStyle(Theme.textPrimary)
+                .tint(Theme.accentText)
+                .environment(entitlements)
+                .task { await entitlements.refreshEntitlements() }
+        }
+        .modelContainer(container)
+    }
+}
+
+enum DemoData {
+    static func insertIfEmpty(into context: ModelContext) {
+        let count = (try? context.fetchCount(FetchDescriptor<Trip>())) ?? 0
+        guard count == 0 else { return }
+
+        let lisbon = Trip(name: "Lisbon weekend", date: Calendar.current.date(byAdding: .day, value: 12, to: .now))
+        context.insert(lisbon)
+        for (name, category) in TripTemplate.weekend.items { lisbon.addItem(name, category: category) }
+        lisbon.items.prefix(4).forEach { $0.isPacked = true }
+
+        let camping = Trip(name: "Yosemite camping", date: Calendar.current.date(byAdding: .day, value: 40, to: .now))
+        context.insert(camping)
+        for (name, category) in TripTemplate.camping.items { camping.addItem(name, category: category) }
+    }
+}

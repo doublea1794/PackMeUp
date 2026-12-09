@@ -1,0 +1,124 @@
+import Foundation
+import SwiftData
+
+@Model
+final class Trip {
+    var uuid: UUID = UUID()
+    var name: String
+    /// Start date (or the only date for a one-day trip).
+    var date: Date?
+    /// Optional last day, for multi-day trips.
+    var endDate: Date?
+    /// When to send the "time to pack" reminder. `nil` means no reminder.
+    var packBy: Date?
+    var createdAt: Date = Date()
+
+    @Relationship(deleteRule: .cascade, inverse: \PackingItem.trip)
+    var items: [PackingItem] = []
+
+    init(name: String, date: Date? = nil) {
+        self.name = name
+        self.date = date
+    }
+
+    var packedCount: Int { items.filter(\.isPacked).count }
+
+    var progress: Double {
+        items.isEmpty ? 0 : Double(packedCount) / Double(items.count)
+    }
+
+    var isFullyPacked: Bool { !items.isEmpty && packedCount == items.count }
+
+    /// Categories that currently have at least one item, in display order.
+    var usedCategories: [ItemCategory] {
+        ItemCategory.allCases.filter { category in items.contains { $0.category == category } }
+    }
+
+    /// Unpacked items first (oldest first), then packed items.
+    func items(in category: ItemCategory) -> [PackingItem] {
+        items
+            .filter { $0.category == category }
+            .sorted { a, b in
+                if a.isPacked != b.isPacked { return !a.isPacked }
+                return a.createdAt < b.createdAt
+            }
+    }
+
+    func addItem(_ name: String, category: ItemCategory) {
+        let item = PackingItem(name: name, category: category)
+        items.append(item)
+    }
+
+    func uncheckAll() {
+        items.forEach { $0.isPacked = false }
+    }
+
+    /// Adds each essential not already on the list (matched by name). Returns how many were added.
+    @discardableResult
+    func addEssentials(_ essentials: [EssentialItem]) -> Int {
+        var existing = Set(items.map { $0.name.lowercased() })
+        var added = 0
+        for essential in essentials.sorted(by: { $0.createdAt < $1.createdAt })
+        where !existing.contains(essential.name.lowercased()) {
+            addItem(essential.name, category: essential.category)
+            existing.insert(essential.name.lowercased())
+            added += 1
+        }
+        return added
+    }
+
+    // MARK: Dates
+
+    /// The last day if set and after the start, otherwise nil.
+    private var validEndDate: Date? {
+        guard let start = date, let end = endDate,
+              !Calendar.current.isDate(end, inSameDayAs: start), end > start else { return nil }
+        return end
+    }
+
+    /// Number of days the trip covers, counting both ends.
+    var dayCount: Int {
+        guard let start = date, let end = validEndDate else { return 1 }
+        let days = Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: start),
+                                                   to: Calendar.current.startOfDay(for: end)).day ?? 0
+        return days + 1
+    }
+
+    /// "Fri, Nov 27" or "Fri, Nov 27 – Mon, Nov 30".
+    var shortDateText: String? {
+        guard let start = date else { return nil }
+        let style = Date.FormatStyle.dateTime.weekday(.abbreviated).month(.abbreviated).day()
+        guard let end = validEndDate else { return start.formatted(style) }
+        return "\(start.formatted(style)) – \(end.formatted(style))"
+    }
+
+    /// "Friday, November 27, 2026" or "Nov 27 – Nov 30, 2026 · 4 days".
+    var longDateText: String? {
+        guard let start = date else { return nil }
+        guard let end = validEndDate else {
+            return start.formatted(.dateTime.weekday(.wide).month(.wide).day().year())
+        }
+        let from = start.formatted(.dateTime.month(.abbreviated).day())
+        let to = end.formatted(.dateTime.month(.abbreviated).day().year())
+        return "\(from) – \(to) · \(dayCount) days"
+    }
+}
+
+@Model
+final class PackingItem {
+    var name: String
+    var categoryRaw: String
+    var isPacked: Bool = false
+    var createdAt: Date = Date()
+    var trip: Trip?
+
+    init(name: String, category: ItemCategory) {
+        self.name = name
+        self.categoryRaw = category.rawValue
+    }
+
+    var category: ItemCategory {
+        get { ItemCategory(rawValue: categoryRaw) ?? .other }
+        set { categoryRaw = newValue.rawValue }
+    }
+}

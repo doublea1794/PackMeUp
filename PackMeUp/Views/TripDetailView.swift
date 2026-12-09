@@ -1,0 +1,302 @@
+import SwiftUI
+import SwiftData
+
+struct TripDetailView: View {
+    @Bindable var trip: Trip
+
+    @Environment(\.modelContext) private var context
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    @State private var collapsed: Set<ItemCategory> = []
+    @State private var editingItem: PackingItem?
+    @State private var showingRename = false
+    @State private var renameText = ""
+    @State private var showingReminder = false
+    @State private var confirmingDelete = false
+    @State private var showingAddItem = false
+    @State private var showingDates = false
+    @State private var essentialsMessage: String?
+    @Query(sort: \EssentialItem.createdAt) private var essentials: [EssentialItem]
+    @State private var lastCategory: ItemCategory = .clothes
+
+    var body: some View {
+        List {
+            ProgressHeader(trip: trip, onReset: resetAll)
+                .listRowInsets(EdgeInsets(top: Space.s, leading: 0, bottom: Space.s, trailing: 0))
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+
+            if trip.items.isEmpty {
+                Text("Tap Add item to start your list.")
+                    .font(.appSubhead)
+                    .foregroundStyle(Theme.textSecondary)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, Space.xl)
+                    .listRowBackground(Color.clear)
+            }
+
+            ForEach(trip.usedCategories) { category in
+                Section {
+                    if !collapsed.contains(category) {
+                        ForEach(trip.items(in: category)) { item in
+                            ItemRow(item: item, onToggle: { toggle(item) }, onEdit: { editingItem = item })
+                                .listRowInsets(EdgeInsets(top: 0, leading: Space.l, bottom: 0, trailing: Space.l))
+                                .listRowBackground(Theme.surface)
+                                .listRowSeparatorTint(Theme.border)
+                                .swipeActions(edge: .trailing) {
+                                    Button(role: .destructive) { delete(item) } label: {
+                                        Label("Delete", systemImage: "trash")
+                                    }
+                                    .tint(Theme.danger)
+                                }
+                                .swipeActions(edge: .leading) {
+                                    Button { editingItem = item } label: {
+                                        Label("Edit", systemImage: "pencil")
+                                    }
+                                    .tint(Theme.accent)
+                                }
+                        }
+                    }
+                } header: {
+                    CategoryHeader(category: category,
+                                   items: trip.items.filter { $0.category == category },
+                                   isCollapsed: collapsed.contains(category)) {
+                        withAnimation(reduceMotion ? nil : .snappy) {
+                            if collapsed.contains(category) { collapsed.remove(category) } else { collapsed.insert(category) }
+                        }
+                    }
+                }
+            }
+        }
+        .listStyle(.insetGrouped)
+        .listSectionSpacing(Space.l)
+        .scrollDismissesKeyboard(.interactively)
+        .pageBackground()
+        .navigationTitle(trip.name)
+        .navigationBarTitleDisplayMode(.large)
+        .safeAreaInset(edge: .bottom) {
+            Button {
+                showingAddItem = true
+            } label: {
+                HStack(spacing: Space.s) {
+                    Image(systemName: "plus")
+                        .font(.system(size: 17, weight: .semibold))
+                    Text("Add item")
+                }
+            }
+            .buttonStyle(PrimaryButtonStyle())
+            .shadow(color: .black.opacity(0.12), radius: 12, x: 0, y: 6)
+            .padding(.bottom, Space.s)
+        }
+        .sheet(isPresented: $showingAddItem) {
+            AddItemSheet(initialCategory: lastCategory) { name, category in
+                lastCategory = category
+                withAnimation(reduceMotion ? nil : .snappy) {
+                    trip.addItem(name, category: category)
+                    collapsed.remove(category)
+                }
+            }
+        }
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) { menu }
+        }
+        .sheet(item: $editingItem) { item in
+            EditItemSheet(item: item)
+        }
+        .sheet(isPresented: $showingReminder) {
+            ReminderSheet(trip: trip)
+        }
+        .sheet(isPresented: $showingDates) {
+            TripDatesSheet(trip: trip)
+        }
+        .alert(essentialsMessage ?? "", isPresented: Binding(get: { essentialsMessage != nil },
+                                                             set: { if !$0 { essentialsMessage = nil } })) {
+            Button("OK", role: .cancel) {}
+        }
+        .alert("Rename trip", isPresented: $showingRename) {
+            TextField("Trip name", text: $renameText)
+            Button("Cancel", role: .cancel) {}
+            Button("Save") {
+                let name = renameText.trimmingCharacters(in: .whitespaces)
+                if !name.isEmpty { trip.name = name }
+            }
+        }
+        .confirmationDialog("Delete this trip?", isPresented: $confirmingDelete, titleVisibility: .visible) {
+            Button("Delete \(trip.name)", role: .destructive) {
+                ReminderScheduler.cancel(for: trip)
+                dismiss()
+                context.delete(trip)
+            }
+        } message: {
+            Text("Its checklist and reminder will be removed.")
+        }
+        .sensoryFeedback(.success, trigger: trip.isFullyPacked) { _, isPacked in isPacked }
+    }
+
+    private var menu: some View {
+        Menu {
+            Button { showingReminder = true } label: {
+                Label(trip.packBy == nil ? "Set reminder" : "Edit reminder", systemImage: "bell")
+            }
+            Button { showingDates = true } label: {
+                Label(trip.date == nil ? "Add dates" : "Edit dates", systemImage: "calendar")
+            }
+            Button(action: addEssentials) { Label("Add essentials", systemImage: "star") }
+                .disabled(essentials.isEmpty)
+            Button {
+                renameText = trip.name
+                showingRename = true
+            } label: { Label("Rename", systemImage: "pencil") }
+            Button(action: resetAll) { Label("Uncheck all", systemImage: "arrow.counterclockwise") }
+                .disabled(trip.packedCount == 0)
+            Divider()
+            Button(role: .destructive) { confirmingDelete = true } label: { Label("Delete trip", systemImage: "trash") }
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.system(size: 17, weight: .semibold))
+        }
+        .accessibilityLabel("Trip options")
+    }
+
+    private func toggle(_ item: PackingItem) {
+        withAnimation(reduceMotion ? nil : .spring(duration: 0.35, bounce: 0.2)) {
+            item.isPacked.toggle()
+        }
+    }
+
+    private func delete(_ item: PackingItem) {
+        withAnimation {
+            trip.items.removeAll { $0 == item }
+            context.delete(item)
+        }
+    }
+
+    private func addEssentials() {
+        var added = 0
+        withAnimation(reduceMotion ? nil : .snappy) { added = trip.addEssentials(essentials) }
+        essentialsMessage = added == 0
+            ? "All your essentials are already on this list."
+            : "Added \(added) essential\(added == 1 ? "" : "s")."
+    }
+
+    private func resetAll() {
+        withAnimation(reduceMotion ? nil : .snappy) { trip.uncheckAll() }
+    }
+}
+
+// MARK: - Progress header
+
+struct ProgressHeader: View {
+    let trip: Trip
+    var onReset: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.m) {
+            if let dateText = trip.longDateText {
+                Text(dateText)
+                    .font(.appSubhead)
+                    .foregroundStyle(Theme.textSecondary)
+            }
+
+            HStack(alignment: .firstTextBaseline) {
+                if trip.isFullyPacked {
+                    HStack(spacing: Space.s) {
+                        Image(systemName: "checkmark.seal.fill")
+                            .symbolEffect(.bounce, value: trip.isFullyPacked)
+                        Text("All packed")
+                    }
+                    .font(.appTitle)
+                    .foregroundStyle(Theme.accentText)
+                    .transition(.scale(scale: 0.9).combined(with: .opacity))
+                } else {
+                    Text(trip.items.isEmpty ? "Nothing to pack yet" : "\(trip.packedCount) of \(trip.items.count) packed")
+                        .font(.appTitle)
+                        .foregroundStyle(Theme.textPrimary)
+                        .contentTransition(.numericText())
+                }
+                Spacer()
+                Text("\(Int((trip.progress * 100).rounded()))%")
+                    .font(.inter(15, .medium, relativeTo: .subheadline))
+                    .foregroundStyle(Theme.textSecondary)
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+            }
+
+            ProgressBar(value: trip.progress)
+
+            if trip.isFullyPacked {
+                Text("You're ready to go. Have a great trip.")
+                    .font(.appSubhead)
+                    .foregroundStyle(Theme.textSecondary)
+            }
+
+            if trip.packBy != nil || trip.packedCount > 0 {
+                HStack(spacing: Space.m) {
+                    if let packBy = trip.packBy {
+                        HStack(spacing: Space.xs + 2) {
+                            Image(systemName: "bell")
+                            Text("Pack by \(packBy.formatted(.dateTime.month(.abbreviated).day().hour().minute()))")
+                        }
+                        .font(.inter(13, relativeTo: .footnote))
+                        .foregroundStyle(packBy < .now ? Theme.dangerText : Theme.textSecondary)
+                    }
+                    Spacer()
+                    if trip.packedCount > 0 {
+                        Button(action: onReset) {
+                            HStack(spacing: Space.xs + 2) {
+                                Image(systemName: "arrow.counterclockwise")
+                                Text("Reset")
+                            }
+                        }
+                        .buttonStyle(SoftButtonStyle())
+                        .accessibilityHint("Unchecks every item")
+                    }
+                }
+                .padding(.top, Space.xs)
+            }
+        }
+        .card(padding: Space.l + Space.xs,
+              fill: trip.isFullyPacked ? Theme.accentSoft : Theme.surface,
+              stroke: trip.isFullyPacked ? Theme.accent.opacity(0.35) : Theme.border)
+        .animation(.spring(duration: 0.4), value: trip.isFullyPacked)
+        .animation(.snappy, value: trip.packedCount)
+    }
+}
+
+// MARK: - Category header
+
+struct CategoryHeader: View {
+    let category: ItemCategory
+    let items: [PackingItem]
+    let isCollapsed: Bool
+    var onToggle: () -> Void
+
+    private var packed: Int { items.filter(\.isPacked).count }
+
+    var body: some View {
+        Button(action: onToggle) {
+            HStack(spacing: Space.m) {
+                CategoryChip(symbol: category.symbol, size: 30)
+                Text(category.title)
+                    .font(.appSection)
+                    .foregroundStyle(Theme.textPrimary)
+                Spacer()
+                Text("\(packed)/\(items.count) packed")
+                    .font(.appCaption)
+                    .foregroundStyle(packed == items.count ? Theme.accentText : Theme.textSecondary)
+                    .monospacedDigit()
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Theme.textSecondary)
+                    .rotationEffect(.degrees(isCollapsed ? -90 : 0))
+            }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .textCase(nil)
+        .accessibilityLabel("\(category.title), \(packed) of \(items.count) packed")
+        .accessibilityHint(isCollapsed ? "Expands section" : "Collapses section")
+    }
+}

@@ -1,0 +1,78 @@
+{
+  "identifier": "6A1F7C2E-3B4D-4E5F-8A9B-0C1D2E3F4A5B",
+  "nonRenewingSubscriptions": [],
+  "products": [],
+  "settings": {
+    "_applicationInternalID": "",
+    "_developerTeamID": "MRCW3M4AUZ",
+    "_failTransactionsEnabled": false,
+    "_locale": "en_US",
+    "_storeKitErrors": [],
+    "_storefront": "USA"
+  },
+  "subscriptionGroups": [
+    {
+      "id": "B2C3D4E5",
+      "localizations": [],
+      "name": "PackMeUp Pro",
+      "subscriptions": [
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "3.99",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "D4E5F6A7",
+          "introductoryOffer": {
+            "internalID": "E5F6A7B0",
+            "paymentMode": "free",
+            "subscriptionPeriod": "P1W"
+          },
+          "localizations": [
+            {
+              "description": "Smart suggestions, email import, unlimited trip types.",
+              "displayName": "PackMeUp Pro",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "com.mrcw3m4auz.packmeup.pro.monthly",
+          "recurringSubscriptionPeriod": "P1M",
+          "referenceName": "Pro Monthly",
+          "subscriptionGroupID": "B2C3D4E5",
+          "type": "RecurringSubscription",
+          "winbackOffers": []
+        },
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "29.99",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "C3D4E5F6",
+          "introductoryOffer": {
+            "internalID": "E5F6A7B1",
+            "paymentMode": "free",
+            "subscriptionPeriod": "P1W"
+          },
+          "localizations": [
+            {
+              "description": "Smart suggestions, email import, unlimited trip types.",
+              "displayName": "PackMeUp Pro",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "com.mrcw3m4auz.packmeup.pro.yearly",
+          "recurringSubscriptionPeriod": "P1Y",
+          "referenceName": "Pro Yearly",
+          "subscriptionGroupID": "B2C3D4E5",
+          "type": "RecurringSubscription",
+          "winbackOffers": []
+        }
+      ]
+    }
+  ],
+  "version": {
+    "major": 4,
+    "minor": 0
+  }
+}
