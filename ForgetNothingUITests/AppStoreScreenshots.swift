@@ -1,0 +1,115 @@
+import XCTest
+
+/// Walks through the app with demo data and saves App Store screenshots.
+///
+/// Run it with `scripts/screenshots.sh`, which installs a fresh copy, sets a clean status bar,
+/// and passes the output folder in `SCREENSHOT_DIR`. Without that variable the screenshots are
+/// only attached to the test result.
+@MainActor
+final class AppStoreScreenshots: XCTestCase {
+    private var app: XCUIApplication!
+    private var outputDir: URL?
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        app.launchArguments = ["-demoData"]
+        if let dir = ProcessInfo.processInfo.environment["SCREENSHOT_DIR"], !dir.isEmpty {
+            outputDir = URL(fileURLWithPath: dir)
+            try FileManager.default.createDirectory(at: outputDir!, withIntermediateDirectories: true)
+        }
+    }
+
+    func testCaptureScreenshots() throws {
+        app.launch()
+
+        // 1. Trips list
+        XCTAssertTrue(app.staticTexts["Lisbon weekend"].waitForExistence(timeout: 10))
+        settle()
+        snap("1-trips")
+
+        // 2. A trip partway through packing
+        app.staticTexts["Lisbon weekend"].tap()
+        XCTAssertTrue(app.buttons["Trip options"].waitForExistence(timeout: 5))
+        settle()
+        snap("2-trip")
+
+        // 3. Pack-by reminder
+        app.buttons["Trip options"].tap()
+        let reminder = app.buttons["Set reminder"]
+        XCTAssertTrue(reminder.waitForExistence(timeout: 5))
+        reminder.tap()
+        let toggle = app.switches["Remind me to pack"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        toggle.switches.firstMatch.exists ? toggle.switches.firstMatch.tap() : toggle.tap()
+        settle(1.5)
+        snap("3-reminder")
+        dismissSheet()
+
+        // 4. New trip: templates and saved trip types
+        app.navigationBars.buttons.element(boundBy: 0).tap() // back to Trips
+        let newTrip = app.buttons["New trip"]
+        XCTAssertTrue(newTrip.waitForExistence(timeout: 5))
+        newTrip.tap()
+        let beach = app.staticTexts["Beach"]
+        XCTAssertTrue(beach.waitForExistence(timeout: 5))
+        beach.tap() // pick a template
+        hideKeyboard()
+        settle(1.5)
+        snap("4-new-trip")
+        app.buttons["Cancel"].tap()
+
+        // 5. Pro
+        let pro = app.buttons["Forget Nothing Pro"]
+        XCTAssertTrue(pro.waitForExistence(timeout: 5))
+        pro.tap()
+        _ = app.buttons["Restore Purchases"].waitForExistence(timeout: 10)
+        settle(2.5) // let StoreKit prices load
+        snap("5-pro")
+    }
+
+    // MARK: Helpers
+
+    private func settle(_ seconds: TimeInterval = 1) {
+        Thread.sleep(forTimeInterval: seconds)
+    }
+
+    /// The name field is focused when the sheet opens. Close the first-run keyboard tip if it shows,
+    /// then press the keyboard's return key, which ends editing and hides the keyboard.
+    private func hideKeyboard() {
+        let tip = app.buttons["Continue"]
+        if tip.waitForExistence(timeout: 2) { tip.tap(); settle() }
+        guard app.keyboards.firstMatch.exists else { return }
+        for key in ["Done", "done", "Return", "return"] where app.keyboards.buttons[key].exists {
+            app.keyboards.buttons[key].tap()
+            break
+        }
+        if app.keyboards.firstMatch.exists {
+            app.keyboards.buttons.element(boundBy: app.keyboards.buttons.count - 1).tap()
+        }
+        settle()
+    }
+
+    private func dismissSheet() {
+        for label in ["Cancel", "Done", "Close"] where app.buttons[label].exists {
+            app.buttons[label].firstMatch.tap()
+            settle()
+            return
+        }
+        app.swipeDown(velocity: .fast)
+        settle()
+    }
+
+    private func snap(_ name: String) {
+        let shot = XCUIScreen.main.screenshot()
+        let attachment = XCTAttachment(screenshot: shot)
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+
+        guard let outputDir else { return }
+        let device = ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"] ?? "device"
+        let file = outputDir.appendingPathComponent("\(device) - \(name).png")
+        try? shot.pngRepresentation.write(to: file)
+    }
+}

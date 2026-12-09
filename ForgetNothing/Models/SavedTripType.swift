@@ -18,6 +18,11 @@ final class SavedTripType {
     /// How many saved trip types a free user can have.
     static let freeLimit = 1
 
+    /// Whether the user may save another trip type: Pro users always can, free users up to `freeLimit`.
+    static func canSaveAnother(existingCount: Int, isPro: Bool) -> Bool {
+        isPro || existingCount < freeLimit
+    }
+
     /// Items in the order they were saved.
     var orderedItems: [SavedTripTypeItem] {
         items.sorted { $0.order < $1.order }

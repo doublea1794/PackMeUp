@@ -23,6 +23,9 @@ targets:
     scheme:
       # Local StoreKit test products for Run from Xcode (no App Store Connect needed).
       storeKitConfiguration: ForgetNothing/ForgetNothing.storekit
+      testTargets:
+        - ForgetNothingTests
+        - ForgetNothingUITests
     settings:
       base:
         # Change this if you prefer a different ID; it must match the app in App Store Connect.
@@ -55,3 +58,34 @@ targets:
           - UIInterfaceOrientationPortraitUpsideDown
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
+
+  # Unit tests (Swift Testing): saved trip types and the free limit.
+  ForgetNothingTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: ForgetNothingTests
+        excludes: ["**/._*"]
+    dependencies:
+      - target: ForgetNothing
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mrcw3m4auz.packmeup.tests
+        DEVELOPMENT_TEAM: MRCW3M4AUZ
+        GENERATE_INFOPLIST_FILE: YES
+
+  # UI test that captures App Store screenshots (run via scripts/screenshots.sh).
+  ForgetNothingUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: ForgetNothingUITests
+        excludes: ["**/._*"]
+    dependencies:
+      - target: ForgetNothing
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mrcw3m4auz.packmeup.uitests
+        DEVELOPMENT_TEAM: MRCW3M4AUZ
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: ForgetNothing

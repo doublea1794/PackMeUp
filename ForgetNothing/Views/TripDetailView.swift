@@ -199,7 +199,7 @@ struct TripDetailView: View {
 
     /// Free users get one saved trip type; more needs Pro.
     private func startSaveAsTripType() {
-        guard entitlements.isPro || savedTypes.count < SavedTripType.freeLimit else {
+        guard SavedTripType.canSaveAnother(existingCount: savedTypes.count, isPro: entitlements.isPro) else {
             showingPaywall = true
             return
         }
