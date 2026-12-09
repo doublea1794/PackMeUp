@@ -1,6 +1,6 @@
 # Forget Nothing Pro: plan
 
-Status: planning plus purchase plumbing only (November 2026). No feature is gated yet.
+Status (December 2026): saved trip types shipped in build 5 as the first Pro feature (free users keep one). Weather, smart suggestions and email import are still planned.
 The StoreKit groundwork is `Services/Entitlements.swift`, `ForgetNothing.storekit`, and
 `Views/ProPaywallView.swift`. The paywall opens from the "Pro" pill on the Trips screen.
 
