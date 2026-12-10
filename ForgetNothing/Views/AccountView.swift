@@ -27,7 +27,7 @@ struct AccountView: View {
                     AccountRow(symbol: "star", title: "Essentials",
                                subtitle: essentials.isEmpty
                                    ? "Items you always pack"
-                                   : "\(essentials.count) item\(essentials.count == 1 ? "" : "s") added to every new trip")
+                                   : "\(essentials.count) item\(essentials.count == 1 ? "" : "s") offered for every new trip")
                 }
                 NavigationLink(value: AccountRoute.tripLists) {
                     AccountRow(symbol: "square.stack", title: "Trip lists", subtitle: tripListsSubtitle)

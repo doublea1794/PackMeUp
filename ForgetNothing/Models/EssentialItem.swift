@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 
-/// Something the user always packs (phone charger, wallet...). Added to every new trip.
+/// Something the user always packs (phone charger, wallet...). Offered when a trip is created.
 @Model
 final class EssentialItem: PackableItem {
     var name: String

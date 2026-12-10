@@ -1,7 +1,7 @@
 import SwiftUI
 import SwiftData
 
-/// Items the user always packs. They're added to every new trip (and on demand to existing ones).
+/// Items the user always packs. Creating a trip offers to add them, and a trip's menu adds them later.
 struct EssentialsView: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \EssentialItem.createdAt) private var essentials: [EssentialItem]
@@ -14,7 +14,7 @@ struct EssentialsView: View {
 
     var body: some View {
         List {
-            Text("These are added to every new trip. To add them to an existing trip, use Add essentials in the trip's menu.")
+            Text("When you create a trip, you can add these in one tap. To add them to an existing trip, use Add essentials in the trip's menu.")
                 .font(.appSubhead)
                 .foregroundStyle(Theme.textSecondary)
                 .listRowBackground(Color.clear)
