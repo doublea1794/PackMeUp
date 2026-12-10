@@ -103,7 +103,7 @@ this list can stay as it is.
 
 **Review Notes** (paste in both):
 ```
-Pro unlocks unlimited saved trip types (free users can save one). To reach the paywall: open any trip > ••• menu > "Save as trip type" > Save; then do it again on another trip. The paywall is also on the "Pro" button on the Trips screen.
+Pro unlocks unlimited saved trip types (free users can save one). To reach the paywall: open any trip > ••• menu > "Save as trip type" > Save; then do it again on another trip. The paywall is also on the "Forget Nothing Pro" card at the top of the Account tab.
 ```
 
 **Introductory offer (1-week free trial)**, for each subscription:
@@ -115,18 +115,18 @@ Pro unlocks unlimited saved trip types (free users can save one). To reach the p
 When every field is filled, each subscription's status shows **Ready to Submit**. That's correct:
 a first subscription is submitted together with the app version in Part 9.
 
-## Part 6. TestFlight (get testers using build 6 now)
+## Part 6. TestFlight (get testers using build 7 now)
 
 Open https://appstoreconnect.apple.com/apps/6835541634/testflight/ios
 
-Build 6 should be listed under **iOS Builds** with status **Ready to Test** (or "Missing Compliance";
+Build 7 should be listed under **iOS Builds** with status **Ready to Test** (or "Missing Compliance";
 it shouldn't be, because the app declares no encryption).
 
 **Internal testers** (you and up to 100 people on your team, no review needed):
 1. If testers aren't on your team, add them first at https://appstoreconnect.apple.com/access/users
    (role **Developer** or **Marketing** is enough) and they accept the email invite.
 2. TestFlight > **Internal Testing** > **+** > name it "Team" > add testers > enable
-   **Automatic Distribution** > add build 6.
+   **Automatic Distribution** > add build 7.
 3. Testers install the **TestFlight** app from the App Store and accept the invite.
 
 **External testers** (friends, anyone with an email, needs a quick beta review):
@@ -134,7 +134,7 @@ it shouldn't be, because the app declares no encryption).
    **Privacy Policy URL** (above), and contact info. Save.
 2. **External Testing** > **+** > name the group "Friends" > **Add Testers** (emails) or enable a
    **Public Link**.
-3. Add build 6 to the group. Write "What to Test" (e.g. "Create trips from templates, save a trip
+3. Add build 7 to the group. Write "What to Test" (e.g. "Create trips from templates, save a trip
    as a trip type, try the Pro subscription; purchases in TestFlight are free.") and **Submit for Review**.
    Beta review usually takes under a day.
 
@@ -143,7 +143,7 @@ it shouldn't be, because the app declares no encryption).
 Purchases in TestFlight builds are **free**: they use your normal Apple ID, nothing is charged, and
 subscriptions renew quickly (a month lasts minutes, then it stops after a few renewals).
 
-1. Install build 6 from TestFlight.
+1. Install build 7 from TestFlight.
 2. Open a trip > ••• > **Save as trip type** > Save. Do it again on another trip: the paywall appears.
 3. Check prices and "7-day free trial" text are shown, pick **Yearly**, tap **Start 7-day free trial**,
    confirm with Face ID. You should see "You have Pro. Thank you!", and saving a second trip type now works.
@@ -186,7 +186,7 @@ Open https://appstoreconnect.apple.com/apps/6835541634/distribution/ios/version/
 
 **Promotional Text**
 ```
-Pack once, reuse forever. Build a checklist for each trip, add your everyday essentials automatically, and get a reminder before it's time to pack.
+Pack once, reuse forever. Build a checklist for each trip, add your everyday essentials in one tap, and get a reminder before it's time to pack.
 ```
 
 **Description**
@@ -196,7 +196,7 @@ Forget Nothing is a calm, simple packing list for every trip.
 START FAST
 • Begin from a template: Weekend, Beach, Business or Camping
 • Or duplicate a past trip and reuse its list
-• Your Essentials (charger, wallet, ID…) are added to every new trip automatically
+• Add your Essentials (charger, wallet, ID…) to each new trip in one tap
 
 PACK WITH CONFIDENCE
 • Items grouped by category: clothes, toiletries, tech, documents
@@ -249,11 +249,11 @@ Forget Nothing is a packing list app. No account is needed.
 Forget Nothing Pro (auto-renewable subscription, monthly or yearly) unlocks unlimited saved trip types. Free users can save one.
 
 To test:
-1. Tap "New trip", pick the Camping template, tap Create.
+1. Tap the + button at the bottom > "New trip", pick the Camping template, tap Create. If it asks "Add your essentials?", either answer is fine.
 2. In the trip, tap the ••• menu > "Save as trip type" > Save. (Free: 1 allowed.)
 3. Go back, open another trip, tap ••• > "Save as trip type" again: the Pro paywall appears. Purchase with a sandbox account; saving more trip types then works.
 4. Saved trip types appear under "Your trip types" in the New trip sheet.
-The paywall is also reachable from the "Pro" button on the Trips screen. Restore Purchases is on the paywall.
+The paywall is also reachable from the "Forget Nothing Pro" card at the top of the Account tab. Restore Purchases is on the paywall.
 ```
 
 **Version Release**: **Manually release this version** (you choose the day) or **Automatically
