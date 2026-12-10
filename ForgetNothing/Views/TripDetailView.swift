@@ -10,8 +10,7 @@ struct TripDetailView: View {
 
     @State private var collapsed: Set<String> = []
     @State private var editingItem: PackingItem?
-    @State private var showingRename = false
-    @State private var renameText = ""
+    @State private var renaming = false
     @State private var showingReminder = false
     @State private var confirmingDelete = false
     @State private var showingAddItem = false
@@ -29,69 +28,74 @@ struct TripDetailView: View {
     @State private var saveTypeName = ""
     @State private var showingPaywall = false
 
+    private static let titleRowID = "trip-title"
+
     var body: some View {
-        List {
-            ProgressHeader(trip: trip, onReset: resetAll)
-                .listRowInsets(EdgeInsets(top: Space.s, leading: 0, bottom: Space.s, trailing: 0))
-                .listRowBackground(Color.clear)
-                .listRowSeparator(.hidden)
+        ScrollViewReader { proxy in
+            List {
+                TripTitle(trip: trip, isEditing: $renaming)
+                    .id(Self.titleRowID)
+                    .pageTitleRow()
 
-            if trip.items.isEmpty {
-                Text("Tap + below to start your list.")
-                    .font(.appSubhead)
-                    .foregroundStyle(Theme.textSecondary)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, Space.xl)
+                ProgressHeader(trip: trip, onReset: resetAll)
+                    .listRowInsets(EdgeInsets(top: Space.s, leading: 0, bottom: Space.s, trailing: 0))
                     .listRowBackground(Color.clear)
-            }
+                    .listRowSeparator(.hidden)
 
-            ForEach(catalog.used(by: trip.items)) { category in
-                Section {
-                    if !collapsed.contains(category.key) {
-                        let items = trip.items(in: category.key, catalog: catalog)
-                        ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                            EditableCardRow(itemName: item.name, isFirst: index == 0,
-                                            isLast: index == items.count - 1,
-                                            onEdit: { editingItem = item }) {
+                if trip.items.isEmpty {
+                    Text("Tap + below to start your list.")
+                        .font(.appSubhead)
+                        .foregroundStyle(Theme.textSecondary)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, Space.xl)
+                        .listRowBackground(Color.clear)
+                }
+
+                ForEach(catalog.used(by: trip.items)) { category in
+                    Section {
+                        if !collapsed.contains(category.key) {
+                            ForEach(trip.items(in: category.key, catalog: catalog)) { item in
                                 ItemRow(item: item, onToggle: { toggle(item) }, onEdit: { editingItem = item })
+                                    .swipeActions(edge: .trailing) {
+                                        Button(role: .destructive) { delete(item) } label: {
+                                            Label("Delete", systemImage: "trash")
+                                        }
+                                        .tint(Theme.danger)
+                                    }
+                                    .swipeActions(edge: .leading) {
+                                        Button { editingItem = item } label: {
+                                            Label("Edit", systemImage: "pencil")
+                                        }
+                                        .tint(Theme.accent)
+                                    }
                             }
-                            .swipeActions(edge: .trailing) {
-                                Button(role: .destructive) { delete(item) } label: {
-                                    Label("Delete", systemImage: "trash")
+                        }
+                    } header: {
+                        CategoryHeader(category: category,
+                                       items: catalog.items(trip.items, in: category.key),
+                                       isCollapsed: collapsed.contains(category.key)) {
+                            withAnimation(reduceMotion ? nil : .snappy) {
+                                if collapsed.contains(category.key) {
+                                    collapsed.remove(category.key)
+                                } else {
+                                    collapsed.insert(category.key)
                                 }
-                                .tint(Theme.danger)
-                            }
-                            .swipeActions(edge: .leading) {
-                                Button { editingItem = item } label: {
-                                    Label("Edit", systemImage: "pencil")
-                                }
-                                .tint(Theme.accent)
                             }
                         }
                     }
-                } header: {
-                    CategoryHeader(category: category,
-                                   items: catalog.items(trip.items, in: category.key),
-                                   isCollapsed: collapsed.contains(category.key)) {
-                        withAnimation(reduceMotion ? nil : .snappy) {
-                            if collapsed.contains(category.key) {
-                                collapsed.remove(category.key)
-                            } else {
-                                collapsed.insert(category.key)
-                            }
-                        }
-                    }
-                    // Line up with the card's right edge, which stops short of the pencils.
-                    .padding(.trailing, CardRowMetrics.editColumn)
                 }
             }
+            .listStyle(.insetGrouped)
+            .listSectionSpacing(Space.l)
+            .scrollDismissesKeyboard(.interactively)
+            .pageBackground()
+            .inlinePageTitle(trip.name)
+            .onChange(of: renaming) { _, isRenaming in
+                // Rename from the menu can start with the title scrolled away, so bring it back.
+                guard isRenaming else { return }
+                withAnimation(reduceMotion ? nil : .snappy) { proxy.scrollTo(Self.titleRowID, anchor: .top) }
+            }
         }
-        .listStyle(.insetGrouped)
-        .listSectionSpacing(Space.l)
-        .scrollDismissesKeyboard(.interactively)
-        .pageBackground()
-        .navigationTitle(trip.name)
-        .navigationBarTitleDisplayMode(.large)
         .addItemDestination(trip.name) { showingAddItem = true }
         .sheet(isPresented: $showingAddItem) {
             AddItemSheet(initialCategory: lastCategory) { item in
@@ -128,14 +132,6 @@ struct TripDetailView: View {
         .sheet(isPresented: $showingPaywall) {
             ProPaywallView()
         }
-        .alert("Rename trip", isPresented: $showingRename) {
-            TextField("Trip name", text: $renameText)
-            Button("Cancel", role: .cancel) {}
-            Button("Save") {
-                let name = renameText.trimmingCharacters(in: .whitespaces)
-                if !name.isEmpty { trip.name = name }
-            }
-        }
         .confirmationDialog("Delete this trip?", isPresented: $confirmingDelete, titleVisibility: .visible) {
             Button("Delete \(trip.name)", role: .destructive) {
                 ReminderScheduler.cancel(for: trip)
@@ -158,10 +154,7 @@ struct TripDetailView: View {
             }
             Button(action: addEssentials) { Label("Add essentials", systemImage: "star") }
                 .disabled(essentials.isEmpty)
-            Button {
-                renameText = trip.name
-                showingRename = true
-            } label: { Label("Rename", systemImage: "pencil") }
+            Button { renaming = true } label: { Label("Rename", systemImage: "pencil") }
             Button(action: resetAll) { Label("Uncheck all", systemImage: "arrow.counterclockwise") }
                 .disabled(trip.packedCount == 0)
             Button(action: startSaveAsTripType) { Label("Save as trip type", systemImage: "square.stack") }
@@ -214,6 +207,67 @@ struct TripDetailView: View {
 
     private func resetAll() {
         withAnimation(reduceMotion ? nil : .snappy) { trip.uncheckAll() }
+    }
+}
+
+// MARK: - Title
+
+/// The trip's name as the page title. Tap it to rename the trip in place; the check saves the name.
+/// Leaving the field any other way (scrolling, tapping elsewhere) keeps the old name.
+struct TripTitle: View {
+    @Bindable var trip: Trip
+    @Binding var isEditing: Bool
+
+    @State private var draft = ""
+    @FocusState private var focused: Bool
+
+    private var trimmed: String { draft.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    var body: some View {
+        Group {
+            if isEditing {
+                HStack(spacing: Space.s) {
+                    TextField("Trip name", text: $draft)
+                        .font(.appDisplay)
+                        .foregroundStyle(Theme.textPrimary)
+                        .tint(Theme.accent)
+                        .textInputAutocapitalization(.words)
+                        .submitLabel(.done)
+                        .focused($focused)
+                        .onSubmit(save)
+                    Button(action: save) {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.system(size: 30))
+                            .foregroundStyle(trimmed.isEmpty ? Theme.textTertiary : Theme.accent)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(trimmed.isEmpty)
+                    .accessibilityLabel("Save name")
+                }
+                .onAppear { draft = trip.name }
+                .task { focused = true }
+            } else {
+                Text(trip.name)
+                    .font(.appDisplay)
+                    .foregroundStyle(Theme.textPrimary)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
+                    .onTapGesture { isEditing = true }
+                    .accessibilityAddTraits([.isHeader, .isButton])
+                    .accessibilityHint("Renames the trip")
+                    .accessibilityAction { isEditing = true }
+            }
+        }
+        .onChange(of: focused) { _, isFocused in
+            if !isFocused { isEditing = false }
+        }
+    }
+
+    private func save() {
+        if !trimmed.isEmpty { trip.name = trimmed }
+        isEditing = false
     }
 }
 
@@ -288,7 +342,7 @@ struct ProgressHeader: View {
                 .padding(.top, Space.xs)
             }
         }
-        .card(padding: Space.l + Space.xs,
+        .card(padding: CardRowMetrics.contentInset,
               fill: trip.isFullyPacked ? Theme.accentSoft : Theme.surface,
               stroke: trip.isFullyPacked ? Theme.accent.opacity(0.35) : Theme.border)
         .animation(.spring(duration: 0.4), value: trip.isFullyPacked)
@@ -330,5 +384,14 @@ struct CategoryHeader: View {
         .textCase(nil)
         .accessibilityLabel("\(category.title), \(packed) of \(items.count) packed")
         .accessibilityHint(isCollapsed ? "Expands section" : "Collapses section")
+        .categoryHeaderInsets()
+    }
+}
+
+extension View {
+    /// Starts a category header's icon on the same vertical line as the rows' content below it.
+    func categoryHeaderInsets() -> some View {
+        listRowInsets(EdgeInsets(top: Space.s, leading: CardRowMetrics.contentInset,
+                                 bottom: Space.s, trailing: CardRowMetrics.contentInset))
     }
 }

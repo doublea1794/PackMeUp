@@ -103,13 +103,16 @@ struct TripListEditorView: View {
 
     var body: some View {
         List {
+            PageTitle(text: list.name)
+
             Text(list.isPreset
                  ? "Used when you start a trip from \(list.name). Trips you already made don't change."
                  : "Used when you start a trip from this trip type. Trips you already made don't change.")
                 .font(.appSubhead)
                 .foregroundStyle(Theme.textSecondary)
                 .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets(top: 0, leading: Space.l, bottom: Space.s, trailing: Space.l))
+                .listRowInsets(EdgeInsets(top: 0, leading: CardRowMetrics.contentInset,
+                                          bottom: Space.s, trailing: CardRowMetrics.contentInset))
 
             if list.items.isEmpty {
                 Text("This list is empty. Tap + below to add items.")
@@ -122,15 +125,10 @@ struct TripListEditorView: View {
 
             ForEach(catalog.used(by: list.items)) { category in
                 Section {
-                    let items = catalog.items(list.orderedItems, in: category.key)
-                    ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                        EditableCardRow(itemName: item.name, isFirst: index == 0,
-                                        isLast: index == items.count - 1,
+                    ForEach(catalog.items(list.orderedItems, in: category.key)) { item in
+                        EditableCardRow(itemName: item.name, quantity: item.quantity,
                                         onEdit: { editing = item }) {
-                            Button { editing = item } label: {
-                                ListItemLabel(name: item.name, quantity: item.quantity)
-                            }
-                            .buttonStyle(.plain)
+                            ListItemLabel(name: item.name, quantity: item.quantity)
                         }
                         .swipeActions(edge: .trailing) {
                             Button(role: .destructive) { delete(item) } label: {
@@ -138,7 +136,6 @@ struct TripListEditorView: View {
                             }
                             .tint(Theme.danger)
                         }
-                        .accessibilityHint("Edits this item")
                     }
                 } header: {
                     ListSectionHeader(category: category)
@@ -148,8 +145,7 @@ struct TripListEditorView: View {
         .listStyle(.insetGrouped)
         .listSectionSpacing(Space.l)
         .pageBackground()
-        .navigationTitle(list.name)
-        .navigationBarTitleDisplayMode(.large)
+        .inlinePageTitle(list.name)
         .toolbar {
             ToolbarItem(placement: .primaryAction) { menu }
         }

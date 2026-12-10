@@ -170,7 +170,31 @@ struct AppTabBar: View {
         .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : .isButton)
     }
 
+    /// A clear slot the height of a tab holds the button's place in the bar. The button sits over it,
+    /// raised by layout rather than an offset so it pokes above the bar's top edge. The menu grows out
+    /// of the button's laid-out frame, so that frame has to be where the button is drawn.
     private var addButton: some View {
+        Color.clear
+            .frame(width: AddButtonLabel.diameter, height: 49)
+            .overlay {
+                ZStack {
+                    // The shadow sits under the menu's label, not in it. As the menu closes, the system
+                    // briefly shows the label cut to its square frame, and a shadow inside it showed up
+                    // as a gray box. The disc is a little smaller than the label, so it stays hidden
+                    // when the label shrinks under a press.
+                    Circle()
+                        .fill(Theme.surface)
+                        .frame(width: AddButtonLabel.diameter - 6, height: AddButtonLabel.diameter - 6)
+                        .shadow(color: Theme.accent.opacity(0.3), radius: 10, x: 0, y: 4)
+                        .accessibilityHidden(true)
+                    addMenu
+                }
+                .alignmentGuide(VerticalAlignment.center) { d in d[VerticalAlignment.center] + 16 }
+            }
+            .padding(.horizontal, Space.xl)
+    }
+
+    private var addMenu: some View {
         Menu {
             Button(action: onNewTrip) {
                 Label("New trip", systemImage: "suitcase")
@@ -182,25 +206,34 @@ struct AppTabBar: View {
             }
             .disabled(!canAddItem)
         } label: {
-            Image(systemName: "plus")
-                .font(.system(size: 24, weight: .semibold))
-                .foregroundStyle(Theme.onAccent)
-                .frame(width: 58, height: 58)
-                .background(Theme.accent, in: Circle())
-                .overlay(Circle().strokeBorder(Theme.surface, lineWidth: 4).padding(-4))
-                .shadow(color: Theme.accent.opacity(0.3), radius: 10, x: 0, y: 4)
-                .contentShape(Circle())
+            AddButtonLabel()
         }
         // Keep the order as written, so Add item sits next to the button.
         .menuOrder(.fixed)
         .menuStyle(.button)
         .buttonStyle(AddButtonStyle())
-        // Lay out at tab height, then lift it so it rises above the bar's top edge.
-        .frame(height: 49)
-        .offset(y: -16)
-        .padding(.horizontal, Space.xl)
         .accessibilityLabel("Add")
         .accessibilityHint("New trip or add an item")
+    }
+}
+
+/// The evergreen + inside a white ring, drawn within the label's frame. Its shadow is drawn
+/// separately, under the menu (see `addButton`).
+private struct AddButtonLabel: View {
+    static let diameter: CGFloat = 66
+
+    var body: some View {
+        ZStack {
+            Circle().fill(Theme.surface)
+            Circle().fill(Theme.accent).padding(4)
+            Image(systemName: "plus")
+                .font(.system(size: 24, weight: .semibold))
+                .foregroundStyle(Theme.onAccent)
+        }
+        .frame(width: Self.diameter, height: Self.diameter)
+        .contentShape(Circle())
+        // The menu grows out of this shape as it opens and shrinks back into it as it closes.
+        .contentShape(.contextMenuPreview, Circle())
     }
 }
 

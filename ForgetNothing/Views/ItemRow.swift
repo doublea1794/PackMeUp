@@ -1,34 +1,36 @@
 import SwiftUI
 
-/// One checklist row. Tap anywhere to check it off; use the pencil beside it, swipe or long-press to edit.
+/// One checklist row. Tap the circle to check the item off; tap anywhere else on the row to edit it.
 struct ItemRow: View {
     let item: PackingItem
     var onToggle: () -> Void
     var onEdit: () -> Void
 
     var body: some View {
-        HStack(spacing: Space.m) {
-            CheckCircle(isOn: item.isPacked)
-            Text(item.name)
-                .font(.appBody)
-                .strikethrough(item.isPacked, color: Theme.textTertiary)
-                .foregroundStyle(item.isPacked ? Theme.textSecondary : Theme.textPrimary)
-            QuantityBadge(quantity: item.quantity)
-            Spacer(minLength: 0)
+        EditableCardRow(itemName: item.name, quantity: item.quantity, onEdit: onEdit) {
+            Button(action: onToggle) {
+                CheckCircle(isOn: item.isPacked)
+                    // The padding is part of the button, so the row's whole left end checks it off.
+                    .padding(.leading, CardRowMetrics.contentInset)
+                    .padding(.trailing, Space.m)
+                    .frame(minHeight: CardRowMetrics.rowHeight)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(item.name)
+            .accessibilityValue(item.isPacked ? "Packed" : "Not packed")
+            .accessibilityAddTraits(.isToggle)
+        } content: {
+            HStack(spacing: Space.s) {
+                Text(item.name)
+                    .font(.appBody)
+                    .strikethrough(item.isPacked, color: Theme.textTertiary)
+                    .foregroundStyle(item.isPacked ? Theme.textSecondary : Theme.textPrimary)
+                QuantityBadge(quantity: item.quantity)
+            }
         }
-        .frame(minHeight: 52)
         .opacity(item.isPacked ? 0.6 : 1)
-        .contentShape(Rectangle())
-        .onTapGesture(perform: onToggle)
         .sensoryFeedback(.selection, trigger: item.isPacked)
-        .contextMenu {
-            Button(action: onEdit) { Label("Edit", systemImage: "pencil") }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(item.name), quantity \(item.quantity)")
-        .accessibilityValue(item.isPacked ? "Packed" : "Not packed")
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction(named: "Edit", onEdit)
     }
 }
 
@@ -54,62 +56,56 @@ private struct CheckCircle: View {
     }
 }
 
-// MARK: - Card rows with an edit button beside them
+// MARK: - Card rows you tap to edit
 
 enum CardRowMetrics {
-    /// Width of the column right of the card that holds each row's pencil.
-    static let editColumn: CGFloat = 44
-    /// Corner radius of the card. At least as round as an inset-grouped list section, which clips
-    /// the left corners, so the left and right corners match.
-    static let cornerRadius: CGFloat = 26
+    /// Inset from a card's edge to its content. Category headers, the trip title and the progress
+    /// card use it too, so icons, check circles and text all start on one vertical line.
+    static let contentInset: CGFloat = Space.l + Space.xs
+    /// Shortest a row gets, which keeps its tap targets comfortably large.
+    static let rowHeight: CGFloat = 52
 }
 
-/// A list row drawn as one slice of a card that stops short of the right edge, with a pencil
-/// button in the gap. Use inside an inset-grouped `List` section; pass where the row sits so the
-/// card's corners are rounded on its first and last rows.
-struct EditableCardRow<Content: View>: View {
+/// A list row on a card. Tapping the row edits the item; a pencil at its right end is the cue.
+/// `leading` holds a control with its own action, such as the checklist's circle, and brings its
+/// own inset from the card's edge. Use inside an inset-grouped `List` section.
+struct EditableCardRow<Leading: View, Content: View>: View {
     let itemName: String
-    let isFirst: Bool
-    let isLast: Bool
+    let quantity: Int
     var onEdit: () -> Void
+    @ViewBuilder var leading: Leading
     @ViewBuilder var content: Content
 
     var body: some View {
         HStack(spacing: 0) {
-            content
-                .padding(.leading, Space.l)
-                .padding(.trailing, Space.m)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            leading
             Button(action: onEdit) {
-                Image(systemName: "pencil")
-                    .font(.system(size: 16, weight: .medium))
-                    .foregroundStyle(Theme.textSecondary)
-                    .frame(width: CardRowMetrics.editColumn, height: 44)
-                    .contentShape(Rectangle())
+                HStack(spacing: Space.m) {
+                    content
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Image(systemName: "pencil")
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(Theme.textSecondary)
+                        .accessibilityHidden(true)
+                }
+                .padding(.leading, Leading.self == EmptyView.self ? CardRowMetrics.contentInset : 0)
+                .padding(.trailing, CardRowMetrics.contentInset)
+                .frame(minHeight: CardRowMetrics.rowHeight)
+                .contentShape(Rectangle())
             }
-            // Borderless, so only the pencil edits; the rest of the row keeps its own action.
-            .buttonStyle(.borderless)
-            .accessibilityLabel("Edit \(itemName)")
+            // Plain, so a leading control in the same row keeps its own tap.
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(itemName), quantity \(quantity)")
+            .accessibilityHint("Edits this item")
         }
-        .alignmentGuide(.listRowSeparatorTrailing) { d in d.width - CardRowMetrics.editColumn }
         .listRowInsets(EdgeInsets())
-        .listRowBackground(CardRowBackground(isFirst: isFirst, isLast: isLast))
+        .listRowBackground(Theme.surface)
         .listRowSeparatorTint(Theme.border)
     }
 }
 
-private struct CardRowBackground: View {
-    let isFirst: Bool
-    let isLast: Bool
-
-    var body: some View {
-        let radius = CardRowMetrics.cornerRadius
-        UnevenRoundedRectangle(topLeadingRadius: isFirst ? radius : 0,
-                               bottomLeadingRadius: isLast ? radius : 0,
-                               bottomTrailingRadius: isLast ? radius : 0,
-                               topTrailingRadius: isFirst ? radius : 0,
-                               style: .continuous)
-            .fill(Theme.surface)
-            .padding(.trailing, CardRowMetrics.editColumn)
+extension EditableCardRow where Leading == EmptyView {
+    init(itemName: String, quantity: Int, onEdit: @escaping () -> Void, @ViewBuilder content: () -> Content) {
+        self.init(itemName: itemName, quantity: quantity, onEdit: onEdit, leading: { EmptyView() }, content: content)
     }
 }

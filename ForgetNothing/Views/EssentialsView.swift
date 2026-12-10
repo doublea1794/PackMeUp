@@ -14,11 +14,14 @@ struct EssentialsView: View {
 
     var body: some View {
         List {
+            PageTitle(text: "Essentials")
+
             Text("When you create a trip, you can add these in one tap. To add them to an existing trip, use Add essentials in the trip's menu.")
                 .font(.appSubhead)
                 .foregroundStyle(Theme.textSecondary)
                 .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets(top: 0, leading: Space.l, bottom: Space.s, trailing: Space.l))
+                .listRowInsets(EdgeInsets(top: 0, leading: CardRowMetrics.contentInset,
+                                          bottom: Space.s, trailing: CardRowMetrics.contentInset))
 
             if essentials.isEmpty {
                 Text("No essentials yet. Tap + below to add one.")
@@ -31,15 +34,10 @@ struct EssentialsView: View {
 
             ForEach(catalog.used(by: essentials)) { category in
                 Section {
-                    let items = catalog.items(essentials, in: category.key)
-                    ForEach(Array(items.enumerated()), id: \.element.id) { index, essential in
-                        EditableCardRow(itemName: essential.name, isFirst: index == 0,
-                                        isLast: index == items.count - 1,
+                    ForEach(catalog.items(essentials, in: category.key)) { essential in
+                        EditableCardRow(itemName: essential.name, quantity: essential.quantity,
                                         onEdit: { editing = essential }) {
-                            Button { editing = essential } label: {
-                                ListItemLabel(name: essential.name, quantity: essential.quantity)
-                            }
-                            .buttonStyle(.plain)
+                            ListItemLabel(name: essential.name, quantity: essential.quantity)
                         }
                         .swipeActions(edge: .trailing) {
                             Button(role: .destructive) {
@@ -49,7 +47,6 @@ struct EssentialsView: View {
                             }
                             .tint(Theme.danger)
                         }
-                        .accessibilityHint("Edits this essential")
                     }
                 } header: {
                     ListSectionHeader(category: category)
@@ -59,8 +56,7 @@ struct EssentialsView: View {
         .listStyle(.insetGrouped)
         .listSectionSpacing(Space.l)
         .pageBackground()
-        .navigationTitle("Essentials")
-        .navigationBarTitleDisplayMode(.large)
+        .inlinePageTitle("Essentials")
         .addItemDestination("Essentials") { showingAdd = true }
         .sheet(isPresented: $showingAdd) {
             AddItemSheet(title: "Add essential", initialCategory: ItemCategory.tech.rawValue) { item in
@@ -88,12 +84,7 @@ struct ListItemLabel: View {
                 .font(.appBody)
                 .foregroundStyle(Theme.textPrimary)
             QuantityBadge(quantity: quantity)
-            Spacer(minLength: 0)
         }
-        .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(name), quantity \(quantity)")
     }
 }
 
@@ -110,5 +101,6 @@ struct ListSectionHeader: View {
         }
         .textCase(nil)
         .frame(minHeight: 44)
+        .categoryHeaderInsets()
     }
 }

@@ -104,7 +104,9 @@ extension Font {
         return .custom(name, size: size, relativeTo: style)
     }
 
-    // Type scale: 32 display (nav titles) / 20 title / 19 section / 17 headline + body / 15 subhead / 13 caption.
+    // Type scale: 32 display (page titles) / 20 title / 19 section / 17 headline + body / 15 subhead / 13 caption.
+    /// Page titles drawn in the page itself, matching the bar's large title (Inter Bold 32).
+    static let appDisplay = inter(32, .bold, relativeTo: .largeTitle)
     static let appTitle = inter(20, .semibold, relativeTo: .title3)
     /// Category headings: one step above checklist items so groups read as groups.
     static let appSection = inter(19, .semibold, relativeTo: .title3)
