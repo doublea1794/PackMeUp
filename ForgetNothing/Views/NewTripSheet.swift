@@ -26,7 +26,7 @@ struct NewTripSheet: View {
     @State private var date = Calendar.current.date(byAdding: .day, value: 7, to: .now) ?? .now
     @State private var isMultiDay = false
     @State private var endDate = Calendar.current.date(byAdding: .day, value: 9, to: .now) ?? .now
-    @State private var includeEssentials = true
+    @State private var askingAboutEssentials = false
     @State private var start: StartingPoint = .blank
     @FocusState private var nameFocused: Bool
 
@@ -41,22 +41,6 @@ struct NewTripSheet: View {
                     TripDateFields(hasDate: $hasDate, start: $date, isMultiDay: $isMultiDay, end: $endDate)
                 }
                 .listRowBackground(Theme.surface)
-
-                if !essentials.isEmpty {
-                    Section {
-                        Toggle(isOn: $includeEssentials) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Include essentials").font(.appBody)
-                                Text(essentialsSummary)
-                                    .font(.appCaption)
-                                    .foregroundStyle(Theme.textSecondary)
-                                    .lineLimit(1)
-                            }
-                        }
-                        .tint(Theme.accent)
-                    }
-                    .listRowBackground(Theme.surface)
-                }
 
                 Section {
                     option(.blank, title: "Blank list", subtitle: "Add your own items", symbol: "square.dashed")
@@ -112,7 +96,7 @@ struct NewTripSheet: View {
                         .foregroundStyle(Theme.textPrimary)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(action: create) { Text("Create").foregroundStyle(Theme.onAccent) }
+                    Button(action: createTapped) { Text("Create").foregroundStyle(Theme.onAccent) }
                         .buttonStyle(.borderedProminent)
                         .tint(Theme.accent)
                         .foregroundStyle(Theme.onAccent)
@@ -123,6 +107,12 @@ struct NewTripSheet: View {
         .tint(Theme.accentText)
         .presentationBackground(Theme.background)
         .onAppear { nameFocused = true }
+        .alert("Add your essentials?", isPresented: $askingAboutEssentials) {
+            Button(addEssentialsTitle) { create(addingEssentials: true) }
+            Button("Not now", role: .cancel) { create(addingEssentials: false) }
+        } message: {
+            Text(missingEssentialsSummary)
+        }
     }
 
     private func sectionHeader(_ title: String) -> some View {
@@ -158,11 +148,28 @@ struct NewTripSheet: View {
         .accessibilityAddTraits(start == value ? .isSelected : [])
     }
 
-    /// "6 items: Phone charger, Wallet, ID..."
-    private var essentialsSummary: String {
-        let names = essentials.prefix(3).map(\.name).joined(separator: ", ")
-        let more = essentials.count > 3 ? "…" : ""
-        return "\(essentials.count) items: \(names)\(more)"
+    /// Essentials the chosen starting list doesn't already have (matched by name, like `addEssentials`).
+    private var missingEssentials: [EssentialItem] {
+        let names: [String] = switch start {
+        case .blank: []
+        case .saved(let type): type.items.map(\.name)
+        case .copy(let trip): trip.items.map(\.name)
+        }
+        let existing = Set(names.map { $0.lowercased() })
+        return essentials.filter { !existing.contains($0.name.lowercased()) }
+    }
+
+    private var addEssentialsTitle: String {
+        let count = missingEssentials.count
+        return count == 1 ? "Add 1 essential" : "Add \(count) essentials"
+    }
+
+    /// "Phone charger, Wallet, ID, Toothbrush, Medications, and 3 more"
+    private var missingEssentialsSummary: String {
+        let names = missingEssentials.map(\.name)
+        var parts = Array(names.prefix(5))
+        if names.count > parts.count { parts.append("\(names.count - parts.count) more") }
+        return ListFormatter.localizedString(byJoining: parts)
     }
 
     private var defaultName: String {
@@ -181,7 +188,17 @@ struct NewTripSheet: View {
         }
     }
 
-    private func create() {
+    /// Asks about essentials first, unless there are none the trip would get.
+    private func createTapped() {
+        if missingEssentials.isEmpty {
+            create(addingEssentials: false)
+        } else {
+            nameFocused = false
+            askingAboutEssentials = true
+        }
+    }
+
+    private func create(addingEssentials: Bool) {
         let trimmed = name.trimmingCharacters(in: .whitespaces)
         let finalName = trimmed.isEmpty ? (start == .blank ? "New trip" : defaultName) : trimmed
         let trip = Trip(name: finalName, date: hasDate ? date : nil)
@@ -196,8 +213,8 @@ struct NewTripSheet: View {
         case .copy(let source):
             trip.addItems(from: source.items.sorted { $0.createdAt < $1.createdAt })
         }
-        if includeEssentials {
-            trip.addEssentials(essentials) // skips anything the template already added
+        if addingEssentials {
+            trip.addEssentials(essentials) // skips anything the starting list already added
         }
 
         dismiss()

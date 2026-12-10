@@ -234,19 +234,18 @@ struct QuantityStepper: View {
     }
 }
 
-/// "×3" next to an item's name. Shown only when there's more than one.
+/// "×3" next to an item's name, on every item, ×1 included.
 struct QuantityBadge: View {
     let quantity: Int
 
     var body: some View {
-        if quantity > 1 {
-            Text("×\(quantity)")
-                .font(.inter(13, .semibold, relativeTo: .footnote))
-                .monospacedDigit()
-                .foregroundStyle(Theme.textSecondary)
-                .padding(.horizontal, Space.s)
-                .padding(.vertical, 2)
-                .background(Theme.surfaceMuted, in: Capsule())
-        }
+        Text("×\(quantity)")
+            .font(.inter(13, .semibold, relativeTo: .footnote))
+            .monospacedDigit()
+            .foregroundStyle(Theme.textSecondary)
+            .padding(.horizontal, Space.s)
+            .padding(.vertical, 2)
+            .background(Theme.surfaceMuted, in: Capsule())
+            .fixedSize()
     }
 }

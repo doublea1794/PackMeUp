@@ -48,6 +48,9 @@ final class AppStoreScreenshots: XCTestCase {
 
         // 4. New trip: templates and saved trip types
         app.navigationBars.buttons.element(boundBy: 0).tap() // back to Trips
+        let add = app.buttons["Add"]
+        XCTAssertTrue(add.waitForExistence(timeout: 5))
+        add.tap()
         let newTrip = app.buttons["New trip"]
         XCTAssertTrue(newTrip.waitForExistence(timeout: 5))
         newTrip.tap()
@@ -59,8 +62,9 @@ final class AppStoreScreenshots: XCTestCase {
         snap("4-new-trip")
         app.buttons["Cancel"].tap()
 
-        // 5. Pro
-        let pro = app.buttons["Forget Nothing Pro"]
+        // 5. Pro, from the Account tab
+        app.buttons["Account"].tap()
+        let pro = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Forget Nothing Pro")).firstMatch
         XCTAssertTrue(pro.waitForExistence(timeout: 5))
         pro.tap()
         _ = app.buttons["Restore Purchases"].waitForExistence(timeout: 10)
@@ -76,17 +80,18 @@ final class AppStoreScreenshots: XCTestCase {
 
     /// The name field is focused when the sheet opens. Close the first-run keyboard tip if it shows,
     /// then press the keyboard's return key, which ends editing and hides the keyboard.
+    /// Right after that tap the keyboard is still on screen, sliding away, so wait for it to go
+    /// rather than tapping it again.
     private func hideKeyboard() {
         let tip = app.buttons["Continue"]
         if tip.waitForExistence(timeout: 2) { tip.tap(); settle() }
-        guard app.keyboards.firstMatch.exists else { return }
-        for key in ["Done", "done", "Return", "return"] where app.keyboards.buttons[key].exists {
-            app.keyboards.buttons[key].tap()
-            break
-        }
-        if app.keyboards.firstMatch.exists {
-            app.keyboards.buttons.element(boundBy: app.keyboards.buttons.count - 1).tap()
-        }
+        let keyboard = app.keyboards.firstMatch
+        guard keyboard.exists else { return }
+        let returnKey = ["Done", "done", "Return", "return"]
+            .map { keyboard.buttons[$0] }
+            .first { $0.exists }
+        (returnKey ?? keyboard.buttons.element(boundBy: keyboard.buttons.count - 1)).tap()
+        _ = keyboard.waitForNonExistence(timeout: 3)
         settle()
     }
 

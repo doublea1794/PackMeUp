@@ -12,7 +12,6 @@ struct TripListView: View {
     @State private var renamingTrip: Trip?
     @State private var renameText = ""
     @State private var deletingTrip: Trip?
-    @State private var showingPaywall = false
 
     var body: some View {
         Group {
@@ -24,45 +23,8 @@ struct TripListView: View {
         }
         .background(Theme.background)
         .navigationTitle("Trips")
-        .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                Button { showingPaywall = true } label: {
-                    // An HStack rather than a Label: toolbars collapse Labels to just the icon.
-                    HStack(spacing: Space.xs) {
-                        Image(systemName: "sparkles")
-                            .font(.system(size: 15, weight: .semibold))
-                        Text("Pro")
-                            .font(.inter(15, .semibold, relativeTo: .subheadline))
-                    }
-                    .foregroundStyle(Theme.accentText)
-                    .padding(.horizontal, Space.xs)
-                    .fixedSize()
-                }
-                .accessibilityLabel("Forget Nothing Pro")
-            }
-            if !trips.isEmpty {
-                ToolbarItem(placement: .primaryAction) {
-                    // Labelled, so it reads differently from the bottom bar's add-item button.
-                    Button(action: onNewTrip) {
-                        HStack(spacing: Space.xs) {
-                            Image(systemName: "plus")
-                                .font(.system(size: 15, weight: .semibold))
-                            Text("New trip")
-                                .font(.inter(15, .semibold, relativeTo: .subheadline))
-                        }
-                        .foregroundStyle(Theme.accentText)
-                        .padding(.horizontal, Space.xs)
-                        .fixedSize()
-                    }
-                    .accessibilityLabel("New trip")
-                }
-            }
-        }
         .navigationDestination(for: Trip.self) { trip in
             TripDetailView(trip: trip)
-        }
-        .sheet(isPresented: $showingPaywall) {
-            ProPaywallView()
         }
         .alert("Rename trip", isPresented: isRenaming) {
             TextField("Trip name", text: $renameText)

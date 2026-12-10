@@ -56,7 +56,6 @@ struct CategoriesView: View {
         .pageBackground()
         .navigationTitle("Categories")
         .navigationBarTitleDisplayMode(.large)
-        .addButtonAction("New category") { creating = true }
         .sheet(isPresented: $creating) {
             CategoryEditorSheet(category: nil)
         }

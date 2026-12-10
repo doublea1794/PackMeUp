@@ -122,13 +122,16 @@ struct TripListEditorView: View {
 
             ForEach(catalog.used(by: list.items)) { category in
                 Section {
-                    ForEach(catalog.items(list.orderedItems, in: category.key)) { item in
-                        Button { editing = item } label: {
-                            ListItemLabel(name: item.name, quantity: item.quantity)
+                    let items = catalog.items(list.orderedItems, in: category.key)
+                    ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                        EditableCardRow(itemName: item.name, isFirst: index == 0,
+                                        isLast: index == items.count - 1,
+                                        onEdit: { editing = item }) {
+                            Button { editing = item } label: {
+                                ListItemLabel(name: item.name, quantity: item.quantity)
+                            }
+                            .buttonStyle(.plain)
                         }
-                        .buttonStyle(.plain)
-                        .listRowBackground(Theme.surface)
-                        .listRowSeparatorTint(Theme.border)
                         .swipeActions(edge: .trailing) {
                             Button(role: .destructive) { delete(item) } label: {
                                 Label("Delete", systemImage: "trash")
@@ -150,7 +153,7 @@ struct TripListEditorView: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) { menu }
         }
-        .addButtonAction("Add item to \(list.name)") { showingAdd = true }
+        .addItemDestination("\(list.name) list") { showingAdd = true }
         .sheet(isPresented: $showingAdd) {
             AddItemSheet(initialCategory: lastCategory) { item in
                 lastCategory = item.categoryKey

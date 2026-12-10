@@ -48,23 +48,25 @@ struct TripDetailView: View {
             ForEach(catalog.used(by: trip.items)) { category in
                 Section {
                     if !collapsed.contains(category.key) {
-                        ForEach(trip.items(in: category.key, catalog: catalog)) { item in
-                            ItemRow(item: item, onToggle: { toggle(item) }, onEdit: { editingItem = item })
-                                .listRowInsets(EdgeInsets(top: 0, leading: Space.l, bottom: 0, trailing: Space.l))
-                                .listRowBackground(Theme.surface)
-                                .listRowSeparatorTint(Theme.border)
-                                .swipeActions(edge: .trailing) {
-                                    Button(role: .destructive) { delete(item) } label: {
-                                        Label("Delete", systemImage: "trash")
-                                    }
-                                    .tint(Theme.danger)
+                        let items = trip.items(in: category.key, catalog: catalog)
+                        ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                            EditableCardRow(itemName: item.name, isFirst: index == 0,
+                                            isLast: index == items.count - 1,
+                                            onEdit: { editingItem = item }) {
+                                ItemRow(item: item, onToggle: { toggle(item) }, onEdit: { editingItem = item })
+                            }
+                            .swipeActions(edge: .trailing) {
+                                Button(role: .destructive) { delete(item) } label: {
+                                    Label("Delete", systemImage: "trash")
                                 }
-                                .swipeActions(edge: .leading) {
-                                    Button { editingItem = item } label: {
-                                        Label("Edit", systemImage: "pencil")
-                                    }
-                                    .tint(Theme.accent)
+                                .tint(Theme.danger)
+                            }
+                            .swipeActions(edge: .leading) {
+                                Button { editingItem = item } label: {
+                                    Label("Edit", systemImage: "pencil")
                                 }
+                                .tint(Theme.accent)
+                            }
                         }
                     }
                 } header: {
@@ -79,6 +81,8 @@ struct TripDetailView: View {
                             }
                         }
                     }
+                    // Line up with the card's right edge, which stops short of the pencils.
+                    .padding(.trailing, CardRowMetrics.editColumn)
                 }
             }
         }
@@ -88,7 +92,7 @@ struct TripDetailView: View {
         .pageBackground()
         .navigationTitle(trip.name)
         .navigationBarTitleDisplayMode(.large)
-        .addButtonAction("Add item to \(trip.name)") { showingAddItem = true }
+        .addItemDestination(trip.name) { showingAddItem = true }
         .sheet(isPresented: $showingAddItem) {
             AddItemSheet(initialCategory: lastCategory) { item in
                 lastCategory = item.categoryKey

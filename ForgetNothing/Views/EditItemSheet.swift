@@ -19,8 +19,18 @@ struct EditItemSheet<Item: PackableItem>: View {
         _quantity = State(initialValue: item.quantity)
     }
 
+    private static var addCategoryTag: String { "add-category" }
+
     private var catalog: CategoryCatalog { CategoryCatalog(custom: customCategories) }
     private var trimmed: String { name.trimmingCharacters(in: .whitespaces) }
+
+    /// Every category except Other, whose place goes to Add category. An item already in Other
+    /// still lists it, so the picker can show where it is now.
+    private var categoryChoices: [CategoryOption] {
+        let other = ItemCategory.other.rawValue
+        let isInOther = catalog.resolvedKey(item.categoryRaw) == other
+        return catalog.all.filter { $0.key != other || isInOther }
+    }
 
     var body: some View {
         NavigationStack {
@@ -34,13 +44,16 @@ struct EditItemSheet<Item: PackableItem>: View {
                         QuantityStepper(value: $quantity)
                     }
                     Picker("Category", selection: $categoryKey) {
-                        ForEach(catalog.all) { option in
+                        ForEach(categoryChoices) { option in
                             Label(option.title, systemImage: option.symbol).tag(option.key)
                         }
+                        Label("Add category", systemImage: "plus").tag(Self.addCategoryTag)
                     }
-                    Button { creatingCategory = true } label: {
-                        Label("New category", systemImage: "plus")
-                            .foregroundStyle(Theme.accentText)
+                    .onChange(of: categoryKey) { previous, chosen in
+                        // "Add category" isn't a category: put the choice back and open the editor.
+                        guard chosen == Self.addCategoryTag else { return }
+                        categoryKey = previous
+                        creatingCategory = true
                     }
                 }
                 .listRowBackground(Theme.surface)

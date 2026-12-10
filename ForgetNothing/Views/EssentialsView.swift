@@ -31,13 +31,16 @@ struct EssentialsView: View {
 
             ForEach(catalog.used(by: essentials)) { category in
                 Section {
-                    ForEach(catalog.items(essentials, in: category.key)) { essential in
-                        Button { editing = essential } label: {
-                            ListItemLabel(name: essential.name, quantity: essential.quantity)
+                    let items = catalog.items(essentials, in: category.key)
+                    ForEach(Array(items.enumerated()), id: \.element.id) { index, essential in
+                        EditableCardRow(itemName: essential.name, isFirst: index == 0,
+                                        isLast: index == items.count - 1,
+                                        onEdit: { editing = essential }) {
+                            Button { editing = essential } label: {
+                                ListItemLabel(name: essential.name, quantity: essential.quantity)
+                            }
+                            .buttonStyle(.plain)
                         }
-                        .buttonStyle(.plain)
-                        .listRowBackground(Theme.surface)
-                        .listRowSeparatorTint(Theme.border)
                         .swipeActions(edge: .trailing) {
                             Button(role: .destructive) {
                                 withAnimation { context.delete(essential) }
@@ -58,7 +61,7 @@ struct EssentialsView: View {
         .pageBackground()
         .navigationTitle("Essentials")
         .navigationBarTitleDisplayMode(.large)
-        .addButtonAction("Add essential") { showingAdd = true }
+        .addItemDestination("Essentials") { showingAdd = true }
         .sheet(isPresented: $showingAdd) {
             AddItemSheet(title: "Add essential", initialCategory: ItemCategory.tech.rawValue) { item in
                 let duplicate = essentials.contains { $0.name.lowercased() == item.name.lowercased() }
@@ -90,7 +93,7 @@ struct ListItemLabel: View {
         .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(quantity > 1 ? "\(name), \(quantity)" : name)
+        .accessibilityLabel("\(name), quantity \(quantity)")
     }
 }
 

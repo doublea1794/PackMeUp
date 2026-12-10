@@ -29,9 +29,9 @@ enum AccountRoute: Hashable {
 
 /// Root of the app: the Trips and Account tabs, with the add button between them in a bottom bar.
 ///
-/// What the add button does depends on the screen in front. A screen that can add something
-/// (a trip, Essentials, a trip list) registers its action with `.addButtonAction`. Anywhere else,
-/// the button asks which trip to add the item to, or starts a new trip if there are none.
+/// The add button opens a menu: New trip, or Add item. Where an item goes depends on the screen in
+/// front. A screen that holds items (a trip, Essentials, a trip list) registers itself with
+/// `.addItemDestination`. Anywhere else, Add item asks which trip to add to.
 struct AppShell: View {
     @Query(sort: \Trip.createdAt, order: .reverse) private var trips: [Trip]
     @State private var tab: AppTab = .trips
@@ -59,8 +59,12 @@ struct AppShell: View {
                     }
                 }
             }
-            AppTabBar(selection: tab, addLabel: addRouter.label(for: tab) ?? "Add item",
-                      onSelect: select, onAdd: addTapped)
+            AppTabBar(selection: tab,
+                      addItemSubtitle: addItemSubtitle,
+                      canAddItem: addRouter.action(for: tab) != nil || !trips.isEmpty,
+                      onSelect: select,
+                      onNewTrip: { showingNewTrip = true },
+                      onAddItem: addItem)
         }
         .ignoresSafeArea(.keyboard, edges: .bottom)
         .environment(addRouter)
@@ -100,14 +104,18 @@ struct AppShell: View {
         }
     }
 
-    private func addTapped() {
+    private func addItem() {
         if let action = addRouter.action(for: tab) {
             action()
-        } else if trips.isEmpty {
-            showingNewTrip = true
-        } else {
+        } else if !trips.isEmpty {
             showingAddToTrip = true
         }
+    }
+
+    /// Says where Add item puts the item, under its title in the menu.
+    private var addItemSubtitle: String {
+        if let destination = addRouter.destination(for: tab) { return "To \(destination)" }
+        return trips.isEmpty ? "Make a trip first" : "Choose a trip"
     }
 
     private func openEssentials() {
@@ -120,9 +128,11 @@ struct AppShell: View {
 
 struct AppTabBar: View {
     let selection: AppTab
-    let addLabel: String
+    let addItemSubtitle: String
+    let canAddItem: Bool
     var onSelect: (AppTab) -> Void
-    var onAdd: () -> Void
+    var onNewTrip: () -> Void
+    var onAddItem: () -> Void
 
     var body: some View {
         HStack(alignment: .bottom, spacing: 0) {
@@ -161,7 +171,17 @@ struct AppTabBar: View {
     }
 
     private var addButton: some View {
-        Button(action: onAdd) {
+        Menu {
+            Button(action: onNewTrip) {
+                Label("New trip", systemImage: "suitcase")
+            }
+            // In a menu, a Text after the Label shows as the subtitle.
+            Button(action: onAddItem) {
+                Label("Add item", systemImage: "checklist")
+                Text(addItemSubtitle)
+            }
+            .disabled(!canAddItem)
+        } label: {
             Image(systemName: "plus")
                 .font(.system(size: 24, weight: .semibold))
                 .foregroundStyle(Theme.onAccent)
@@ -171,12 +191,16 @@ struct AppTabBar: View {
                 .shadow(color: Theme.accent.opacity(0.3), radius: 10, x: 0, y: 4)
                 .contentShape(Circle())
         }
+        // Keep the order as written, so Add item sits next to the button.
+        .menuOrder(.fixed)
+        .menuStyle(.button)
         .buttonStyle(AddButtonStyle())
         // Lay out at tab height, then lift it so it rises above the bar's top edge.
         .frame(height: 49)
         .offset(y: -16)
         .padding(.horizontal, Space.xl)
-        .accessibilityLabel(addLabel)
+        .accessibilityLabel("Add")
+        .accessibilityHint("New trip or add an item")
     }
 }
 
@@ -190,20 +214,20 @@ private struct AddButtonStyle: ButtonStyle {
 
 // MARK: - Add button routing
 
-/// Remembers, per tab, what the add button should do for the screen currently in front.
+/// Remembers, per tab, where the add menu's Add item goes for the screen currently in front.
 @MainActor
 @Observable
 final class AddButtonRouter {
     private struct Registration {
         let owner: UUID
-        let label: String
+        let destination: String
         let action: () -> Void
     }
 
     private var registrations: [AppTab: Registration] = [:]
 
-    func register(owner: UUID, tab: AppTab, label: String, action: @escaping () -> Void) {
-        registrations[tab] = Registration(owner: owner, label: label, action: action)
+    func register(owner: UUID, tab: AppTab, destination: String, action: @escaping () -> Void) {
+        registrations[tab] = Registration(owner: owner, destination: destination, action: action)
     }
 
     /// Clears the tab's action only if this screen still owns it. When a screen is pushed, the new
@@ -213,7 +237,7 @@ final class AddButtonRouter {
     }
 
     func action(for tab: AppTab) -> (() -> Void)? { registrations[tab]?.action }
-    func label(for tab: AppTab) -> String? { registrations[tab]?.label }
+    func destination(for tab: AppTab) -> String? { registrations[tab]?.destination }
 }
 
 private struct AppTabKey: EnvironmentKey {
@@ -228,8 +252,8 @@ extension EnvironmentValues {
     }
 }
 
-private struct AddButtonRegistration: ViewModifier {
-    let label: String
+private struct AddItemRegistration: ViewModifier {
+    let destination: String
     let action: () -> Void
 
     @Environment(AddButtonRouter.self) private var router: AddButtonRouter?
@@ -239,19 +263,20 @@ private struct AddButtonRegistration: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onAppear(perform: register)
-            .onChange(of: label) { register() }
+            .onChange(of: destination) { register() }
             .onDisappear { router?.unregister(owner: owner, tab: tab) }
     }
 
     private func register() {
-        router?.register(owner: owner, tab: tab, label: label, action: action)
+        router?.register(owner: owner, tab: tab, destination: destination, action: action)
     }
 }
 
 extension View {
-    /// Makes the bottom bar's add button run `action` while this screen is in front.
-    func addButtonAction(_ label: String, perform action: @escaping () -> Void) -> some View {
-        modifier(AddButtonRegistration(label: label, action: action))
+    /// While this screen is in front, the add menu's Add item runs `action`, and its subtitle
+    /// reads "To `destination`".
+    func addItemDestination(_ destination: String, perform action: @escaping () -> Void) -> some View {
+        modifier(AddItemRegistration(destination: destination, action: action))
     }
 }
 
