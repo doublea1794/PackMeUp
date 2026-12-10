@@ -51,11 +51,13 @@ struct AppShell: View {
                         TripListView(path: $tripsPath,
                                      onNewTrip: { showingNewTrip = true },
                                      onOpenEssentials: openEssentials)
+                            .navigationBarDrop()
                     }
                 }
                 tabContent(.account) {
                     NavigationStack(path: $accountPath) {
                         AccountView()
+                            .navigationBarDrop()
                     }
                 }
             }
@@ -121,6 +123,55 @@ struct AppShell: View {
     private func openEssentials() {
         tab = .account
         accountPath = [.essentials]
+    }
+}
+
+extension View {
+    /// Lowers the bar of the navigation stack this view is the root of (back button, menu button and
+    /// small title) a little, so its buttons don't crowd the status bar. The bar is still the
+    /// system's; it just starts lower, and every screen pushed onto the stack gets the same bar.
+    func navigationBarDrop(_ amount: CGFloat = Space.s) -> some View {
+        background(NavigationBarDrop(amount: amount).frame(width: 0, height: 0).accessibilityHidden(true))
+    }
+}
+
+/// SwiftUI places a navigation stack's bar right under the status bar and ignores safe-area padding
+/// around the stack, so this reaches the stack's UIKit navigation controller and adds a little to
+/// the top of its safe area. The bar, and the content under it, start that much lower.
+private struct NavigationBarDrop: UIViewControllerRepresentable {
+    let amount: CGFloat
+
+    func makeUIViewController(context: Context) -> Controller { Controller(amount: amount) }
+    func updateUIViewController(_ controller: Controller, context: Context) {
+        controller.amount = amount
+        controller.apply()
+    }
+
+    final class Controller: UIViewController {
+        var amount: CGFloat
+
+        init(amount: CGFloat) {
+            self.amount = amount
+            super.init(nibName: nil, bundle: nil)
+        }
+
+        required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+        override func didMove(toParent parent: UIViewController?) {
+            super.didMove(toParent: parent)
+            apply()
+        }
+
+        override func viewWillAppear(_ animated: Bool) {
+            super.viewWillAppear(animated)
+            apply()
+        }
+
+        func apply() {
+            guard let navigation = navigationController,
+                  navigation.additionalSafeAreaInsets.top != amount else { return }
+            navigation.additionalSafeAreaInsets.top = amount
+        }
     }
 }
 

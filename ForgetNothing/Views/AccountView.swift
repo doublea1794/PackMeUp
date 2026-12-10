@@ -15,6 +15,8 @@ struct AccountView: View {
 
     var body: some View {
         List {
+            PageTitle(text: "Account")
+
             Section {
                 Button { showingPaywall = true } label: { proCard }
                     .buttonStyle(.plain)
@@ -33,7 +35,7 @@ struct AccountView: View {
                     AccountRow(symbol: "square.stack", title: "Trip lists", subtitle: tripListsSubtitle)
                 }
             } header: {
-                sectionHeader("Packing lists")
+                SectionLabel("Packing lists")
             }
             .listRowBackground(Theme.surface)
 
@@ -45,13 +47,13 @@ struct AccountView: View {
                                    : "\(customCategories.count) of your own")
                 }
             } header: {
-                sectionHeader("Organize")
+                SectionLabel("Organize")
             }
             .listRowBackground(Theme.surface)
 
             Section {
                 Button { showingPrivacy = true } label: {
-                    AccountRow(symbol: "hand.raised", title: "Privacy Policy")
+                    AccountRow(symbol: "lock", title: "Privacy Policy")
                 }
                 .buttonStyle(.plain)
                 Link(destination: Self.supportURL) {
@@ -59,7 +61,7 @@ struct AccountView: View {
                 }
                 .buttonStyle(.plain)
             } header: {
-                sectionHeader("About")
+                SectionLabel("About")
             } footer: {
                 Text(versionText)
                     .font(.appCaption)
@@ -72,7 +74,7 @@ struct AccountView: View {
         .listStyle(.insetGrouped)
         .listSectionSpacing(Space.l)
         .pageBackground()
-        .navigationTitle("Account")
+        .inlinePageTitle("Account")
         .navigationDestination(for: AccountRoute.self) { route in
             switch route {
             case .essentials: EssentialsView()
@@ -112,7 +114,8 @@ struct AccountView: View {
                     .foregroundStyle(Theme.textTertiary)
             }
         }
-        .card(padding: Space.l, fill: Theme.accentSoft, stroke: Theme.accent.opacity(0.25))
+        // Same inset as the rows below, so the icon lines up with theirs.
+        .card(padding: CardRowMetrics.contentInset, fill: Theme.accentSoft, stroke: Theme.accentLine, lineWidth: 0.75)
         .contentShape(RoundedRectangle(cornerRadius: Radius.card))
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
@@ -129,13 +132,6 @@ struct AccountView: View {
         let version = info?["CFBundleShortVersionString"] as? String ?? "1.0"
         let build = info?["CFBundleVersion"] as? String ?? ""
         return "Forget Nothing \(version)" + (build.isEmpty ? "" : " (\(build))")
-    }
-
-    private func sectionHeader(_ title: String) -> some View {
-        Text(title)
-            .font(.appCaption)
-            .foregroundStyle(Theme.textSecondary)
-            .textCase(nil)
     }
 }
 

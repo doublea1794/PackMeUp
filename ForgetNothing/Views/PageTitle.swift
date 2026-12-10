@@ -4,6 +4,9 @@ import SwiftUI
 /// as the category icons and the cards' content below it. Pair it with `.inlinePageTitle(_:)` on the list.
 struct PageTitle: View {
     let text: String
+    /// Inset from the row's edge. The default suits an inset-grouped list, whose rows already start
+    /// at the cards' edge; a plain list adds the cards' margin.
+    var leading: CGFloat = CardRowMetrics.contentInset
 
     var body: some View {
         Text(text)
@@ -11,14 +14,22 @@ struct PageTitle: View {
             .foregroundStyle(Theme.textPrimary)
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .accessibilityAddTraits(.isHeader)
-            .pageTitleRow()
+            .pageTitleRow(leading: leading)
     }
 }
 
 extension View {
     /// Places a page title in its list: no card or separator, inset like the cards' content.
-    func pageTitleRow() -> some View {
-        listRowInsets(EdgeInsets(top: 0, leading: CardRowMetrics.contentInset, bottom: 0, trailing: Space.m))
+    func pageTitleRow(leading: CGFloat = CardRowMetrics.contentInset) -> some View {
+        listRowInsets(EdgeInsets(top: 0, leading: leading, bottom: 0, trailing: Space.m))
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+    }
+
+    /// Places a line of text under a page title, such as a screen's intro, on the same left edge.
+    func pageIntroRow() -> some View {
+        listRowInsets(EdgeInsets(top: 0, leading: CardRowMetrics.contentInset,
+                                 bottom: Space.s, trailing: CardRowMetrics.contentInset))
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
     }

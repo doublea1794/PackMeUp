@@ -112,6 +112,41 @@ struct ListFeaturesTests {
         #expect(!catalog.isNameTaken("Ski gear"))
     }
 
+    // MARK: Category icons
+
+    @Test func builtInIconChoiceIsKeptAndCanGoBack() throws {
+        let suite = "icons-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let icons = BuiltInCategoryIcons(defaults: defaults)
+        #expect(icons.symbol(for: .tech) == "bolt")
+        icons.set("headphones", for: .tech)
+        #expect(icons.symbol(for: .tech) == "headphones")
+        #expect(BuiltInCategoryIcons(defaults: defaults).symbol(for: .tech) == "headphones") // survives a relaunch
+
+        icons.set("bolt", for: .tech) // picking the default again forgets the choice
+        #expect(BuiltInCategoryIcons(defaults: defaults).symbol(for: .tech) == "bolt")
+        #expect(defaults.dictionary(forKey: "builtInCategoryIcons")?.isEmpty == true)
+    }
+
+    @Test func changingACustomCategoryIconShowsEverywhere() {
+        let kids = CustomCategory(name: "Kids")
+        context.insert(kids)
+        let catalog = CategoryCatalog(custom: [kids])
+        catalog.setSymbol("gift", forKey: kids.key)
+        #expect(kids.symbol == "gift")
+        #expect(catalog.option(for: kids.key).symbol == "gift")
+    }
+
+    @Test func iconChoicesOfferEveryBuiltInDefault() {
+        for category in ItemCategory.allCases {
+            #expect(CategoryCatalog.iconChoices.contains(category.defaultSymbol))
+        }
+        #expect(CategoryCatalog.iconChoices.contains(CustomCategory.defaultSymbol))
+        #expect(Set(CategoryCatalog.iconChoices).count == CategoryCatalog.iconChoices.count)
+    }
+
     // MARK: Presets
 
     private func presets() throws -> [SavedTripType] {
@@ -138,12 +173,14 @@ struct ListFeaturesTests {
         SavedTripType.seedPresetsIfNeeded(in: context)
         let beach = try #require(try presets().first { $0.presetKey == "beach" })
         beach.name = "Island"
+        beach.notes = "Reef week"
         beach.addItem("Snorkel", categoryKey: "other", quantity: 2)
         #expect(beach.items.count == TripTemplate.beach.items.count + 1)
 
         beach.resetToDefaults()
         try context.save()
         #expect(beach.name == "Beach")
+        #expect(beach.notes.isEmpty)
         #expect(beach.orderedItems.map(\.name) == TripTemplate.beach.items.map(\.0))
         #expect(try context.fetchCount(FetchDescriptor<SavedTripTypeItem>(predicate: #Predicate { $0.name == "Snorkel" })) == 0)
     }
@@ -156,5 +193,14 @@ struct ListFeaturesTests {
 
         SavedTripType.seedPresetsIfNeeded(in: context)
         #expect(try presets().count == TripTemplate.allCases.count)
+    }
+
+    @Test func listsStartWithoutADescription() throws {
+        SavedTripType.seedPresetsIfNeeded(in: context)
+        #expect(try presets().allSatisfy { $0.notes.isEmpty })
+
+        let trip = Trip(name: "Trip")
+        context.insert(trip)
+        #expect(SavedTripType.make(from: trip, name: "Mine").notes.isEmpty)
     }
 }

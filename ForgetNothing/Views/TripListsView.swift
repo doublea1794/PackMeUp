@@ -13,11 +13,12 @@ struct TripListsView: View {
 
     var body: some View {
         List {
+            PageTitle(text: "Trip lists")
+
             Text("Pick one of these when you create a trip. Edit them to match how you pack; trips you already made don't change.")
                 .font(.appSubhead)
                 .foregroundStyle(Theme.textSecondary)
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets(top: 0, leading: Space.l, bottom: Space.s, trailing: Space.l))
+                .pageIntroRow()
 
             Section {
                 ForEach(presets) { preset in
@@ -26,7 +27,7 @@ struct TripListsView: View {
                     }
                 }
             } header: {
-                sectionHeader("Presets")
+                SectionLabel("Presets")
             }
             .listRowBackground(Theme.surface)
 
@@ -43,7 +44,7 @@ struct TripListsView: View {
                     }
                 }
             } header: {
-                sectionHeader("Your trip types")
+                SectionLabel("Your trip types")
             } footer: {
                 Text(savedTypes.isEmpty
                      ? "Save any trip as a trip type from its \u{2026} menu to see it here."
@@ -54,9 +55,9 @@ struct TripListsView: View {
             .listRowBackground(Theme.surface)
         }
         .listStyle(.insetGrouped)
+        .listSectionSpacing(Space.l)
         .pageBackground()
-        .navigationTitle("Trip lists")
-        .navigationBarTitleDisplayMode(.large)
+        .inlinePageTitle("Trip lists")
         .confirmationDialog("Delete this trip type?", isPresented: isDeleting, titleVisibility: .visible,
                             presenting: deleting) { type in
             Button("Delete \(type.name)", role: .destructive) {
@@ -74,13 +75,6 @@ struct TripListsView: View {
     private func itemCount(_ list: SavedTripType) -> String {
         "\(list.items.count) item\(list.items.count == 1 ? "" : "s")"
     }
-
-    private func sectionHeader(_ title: String) -> some View {
-        Text(title)
-            .font(.appCaption)
-            .foregroundStyle(Theme.textSecondary)
-            .textCase(nil)
-    }
 }
 
 /// Edit the items in a preset or saved trip type.
@@ -89,63 +83,71 @@ struct TripListEditorView: View {
 
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Query(sort: \CustomCategory.createdAt) private var customCategories: [CustomCategory]
 
     @State private var showingAdd = false
     @State private var editing: SavedTripTypeItem?
-    @State private var showingRename = false
-    @State private var renameText = ""
+    @State private var renaming = false
+    @State private var changingIcon: CategoryOption?
+    @FocusState private var notesFocused: Bool
     @State private var confirmingReset = false
     @State private var confirmingDelete = false
     @State private var lastCategory = ItemCategory.clothes.rawValue
 
     private var catalog: CategoryCatalog { CategoryCatalog(custom: customCategories) }
 
+    private static let titleRowID = "list-title"
+
     var body: some View {
-        List {
-            PageTitle(text: list.name)
+        ScrollViewReader { proxy in
+            List {
+                EditableTitle(name: $list.name, isEditing: $renaming,
+                              placeholder: "List name", hint: "Renames the list")
+                    .id(Self.titleRowID)
+                    .pageTitleRow()
 
-            Text(list.isPreset
-                 ? "Used when you start a trip from \(list.name). Trips you already made don't change."
-                 : "Used when you start a trip from this trip type. Trips you already made don't change.")
-                .font(.appSubhead)
-                .foregroundStyle(Theme.textSecondary)
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets(top: 0, leading: CardRowMetrics.contentInset,
-                                          bottom: Space.s, trailing: CardRowMetrics.contentInset))
+                notesField
 
-            if list.items.isEmpty {
-                Text("This list is empty. Tap + below to add items.")
-                    .font(.appSubhead)
-                    .foregroundStyle(Theme.textSecondary)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, Space.xl)
-                    .listRowBackground(Color.clear)
-            }
+                if list.items.isEmpty {
+                    Text("This list is empty. Tap + below to add items.")
+                        .font(.appSubhead)
+                        .foregroundStyle(Theme.textSecondary)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, Space.xl)
+                        .listRowBackground(Color.clear)
+                }
 
-            ForEach(catalog.used(by: list.items)) { category in
-                Section {
-                    ForEach(catalog.items(list.orderedItems, in: category.key)) { item in
-                        EditableCardRow(itemName: item.name, quantity: item.quantity,
-                                        onEdit: { editing = item }) {
-                            ListItemLabel(name: item.name, quantity: item.quantity)
-                        }
-                        .swipeActions(edge: .trailing) {
-                            Button(role: .destructive) { delete(item) } label: {
-                                Label("Delete", systemImage: "trash")
+                ForEach(catalog.used(by: list.items)) { category in
+                    Section {
+                        ForEach(catalog.items(list.orderedItems, in: category.key)) { item in
+                            EditableCardRow(itemName: item.name, quantity: item.quantity,
+                                            onEdit: { editing = item }) {
+                                ListItemLabel(name: item.name, quantity: item.quantity)
                             }
-                            .tint(Theme.danger)
+                            .swipeActions(edge: .trailing) {
+                                Button(role: .destructive) { delete(item) } label: {
+                                    Label("Delete", systemImage: "trash")
+                                }
+                                .tint(Theme.danger)
+                            }
                         }
+                    } header: {
+                        ListSectionHeader(category: category) { changingIcon = category }
                     }
-                } header: {
-                    ListSectionHeader(category: category)
                 }
             }
+            .listStyle(.insetGrouped)
+            .listSectionSpacing(Space.l)
+            .scrollDismissesKeyboard(.interactively)
+            .pageBackground()
+            .inlinePageTitle(list.name)
+            .onChange(of: renaming) { _, isRenaming in
+                // Rename from the menu can start with the title scrolled away, so bring it back.
+                guard isRenaming else { return }
+                withAnimation(reduceMotion ? nil : .snappy) { proxy.scrollTo(Self.titleRowID, anchor: .top) }
+            }
         }
-        .listStyle(.insetGrouped)
-        .listSectionSpacing(Space.l)
-        .pageBackground()
-        .inlinePageTitle(list.name)
         .toolbar {
             ToolbarItem(placement: .primaryAction) { menu }
         }
@@ -159,20 +161,13 @@ struct TripListEditorView: View {
         .sheet(item: $editing) { item in
             EditItemSheet(item: item)
         }
-        .alert("Rename list", isPresented: $showingRename) {
-            TextField("Name", text: $renameText)
-            Button("Cancel", role: .cancel) {}
-            Button("Save") {
-                let name = renameText.trimmingCharacters(in: .whitespaces)
-                if !name.isEmpty { list.name = name }
-            }
-        }
+        .categoryIconSheet($changingIcon)
         .confirmationDialog("Reset \(list.name)?", isPresented: $confirmingReset, titleVisibility: .visible) {
             Button("Reset to original items", role: .destructive) {
                 withAnimation { list.resetToDefaults() }
             }
         } message: {
-            Text("Your changes to this list will be replaced with the original items.")
+            Text("Your changes to this list will be replaced with the original name and items.")
         }
         .confirmationDialog("Delete this trip type?", isPresented: $confirmingDelete, titleVisibility: .visible) {
             Button("Delete \(list.name)", role: .destructive) {
@@ -186,10 +181,7 @@ struct TripListEditorView: View {
 
     private var menu: some View {
         Menu {
-            Button {
-                renameText = list.name
-                showingRename = true
-            } label: { Label("Rename", systemImage: "pencil") }
+            Button { renaming = true } label: { Label("Rename", systemImage: "pencil") }
             if list.isPreset {
                 Button { confirmingReset = true } label: {
                     Label("Reset to original", systemImage: "arrow.counterclockwise")
@@ -205,6 +197,31 @@ struct TripListEditorView: View {
                 .font(.system(size: 17, weight: .semibold))
         }
         .accessibilityLabel("List options")
+    }
+
+    /// An optional description under the name. Empty, it reads "Add a description"; tap to write one.
+    /// It saves as you type, and Return finishes it (it's one paragraph).
+    private var notesField: some View {
+        TextField("", text: $list.notes,
+                  prompt: Text("\(Image(systemName: "plus")) Add a description").foregroundStyle(Theme.textTertiary),
+                  axis: .vertical)
+            .font(.appSubhead)
+            .foregroundStyle(Theme.textSecondary)
+            .tint(Theme.accent)
+            .lineLimit(1...6)
+            .submitLabel(.done)
+            .focused($notesFocused)
+            .onChange(of: list.notes) { _, text in
+                // In a field that grows, Return types a line break; treat it as Done instead.
+                guard text.contains("\n") else { return }
+                list.notes = text.replacingOccurrences(of: "\n", with: "")
+                notesFocused = false
+            }
+            .onChange(of: notesFocused) { _, isFocused in
+                if !isFocused { list.notes = list.notes.trimmingCharacters(in: .whitespacesAndNewlines) }
+            }
+            .accessibilityLabel("Description")
+            .pageIntroRow()
     }
 
     private func delete(_ item: SavedTripTypeItem) {

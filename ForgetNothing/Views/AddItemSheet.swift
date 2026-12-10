@@ -84,9 +84,7 @@ struct AddItemForm: View {
                 }
 
                 VStack(alignment: .leading, spacing: Space.s) {
-                    Text("Category")
-                        .font(.appCaption)
-                        .foregroundStyle(Theme.textSecondary)
+                    SectionLabel("Category")
                     ScrollViewReader { proxy in
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(spacing: Space.s) {

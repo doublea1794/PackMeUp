@@ -14,16 +14,12 @@ struct TripListView: View {
     @State private var deletingTrip: Trip?
 
     var body: some View {
-        Group {
-            if trips.isEmpty {
-                emptyState
-            } else {
-                tripList
+        tripList
+            .overlay {
+                if trips.isEmpty { emptyState }
             }
-        }
-        .background(Theme.background)
-        .navigationTitle("Trips")
-        .navigationDestination(for: Trip.self) { trip in
+            .background(Theme.background)
+            .navigationDestination(for: Trip.self) { trip in
             TripDetailView(trip: trip)
         }
         .alert("Rename trip", isPresented: isRenaming) {
@@ -44,6 +40,10 @@ struct TripListView: View {
 
     private var tripList: some View {
         List {
+            // A plain list has no side margin of its own, so the title adds the cards' margin to
+            // start where their contents do.
+            PageTitle(text: "Trips", leading: CardRowMetrics.listMargin + CardRowMetrics.contentInset)
+
             ForEach(trips) { trip in
                 Button {
                     path.append(trip)
@@ -53,7 +53,8 @@ struct TripListView: View {
                 .buttonStyle(.plain)
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
-                .listRowInsets(EdgeInsets(top: Space.s, leading: Space.l, bottom: Space.s, trailing: Space.l))
+                .listRowInsets(EdgeInsets(top: Space.s, leading: CardRowMetrics.listMargin,
+                                          bottom: Space.s, trailing: CardRowMetrics.listMargin))
                 .swipeActions(edge: .trailing) {
                     Button(role: .destructive) { deletingTrip = trip } label: {
                         Label("Delete", systemImage: "trash")
@@ -75,6 +76,7 @@ struct TripListView: View {
         }
         .listStyle(.plain)
         .pageBackground()
+        .inlinePageTitle("Trips")
     }
 
     private var emptyState: some View {
@@ -168,7 +170,7 @@ struct TripRowCard: View {
             }
             .foregroundStyle(trip.isFullyPacked ? Theme.accentText : Theme.textSecondary)
         }
-        .card(padding: Space.l + Space.xs)
+        .card(padding: CardRowMetrics.contentInset)
         .contentShape(RoundedRectangle(cornerRadius: Radius.card))
     }
 

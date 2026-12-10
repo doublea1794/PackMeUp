@@ -1,5 +1,6 @@
 import Foundation
 import SwiftData
+import Observation
 
 /// The built-in groups a packing item can belong to. Their raw values are the category keys
 /// stored on items (`categoryRaw`); the user's own categories use `CustomCategory.key`.
@@ -18,7 +19,8 @@ enum ItemCategory: String, CaseIterable, Identifiable, Codable {
         }
     }
 
-    var symbol: String {
+    /// The icon the app ships with.
+    var defaultSymbol: String {
         switch self {
         case .clothes: "tshirt"
         case .toiletries: "drop"
@@ -28,8 +30,37 @@ enum ItemCategory: String, CaseIterable, Identifiable, Codable {
         }
     }
 
+    /// The icon shown: the one the user picked, or the default.
+    var symbol: String { BuiltInCategoryIcons.shared.symbol(for: self) }
+
     var option: CategoryOption {
         CategoryOption(key: rawValue, title: title, symbol: symbol, isCustom: false)
+    }
+}
+
+/// Icons the user picked for the built-in categories, kept on this device. (A custom category keeps
+/// its own in `CustomCategory.symbol`.) Observable, so screens showing a category redraw on a change.
+@Observable
+final class BuiltInCategoryIcons {
+    static let shared = BuiltInCategoryIcons()
+
+    private static let storageKey = "builtInCategoryIcons"
+    @ObservationIgnored private let defaults: UserDefaults
+    /// Category key → symbol, for categories whose icon was changed.
+    private var picked: [String: String]
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        picked = defaults.dictionary(forKey: Self.storageKey) as? [String: String] ?? [:]
+    }
+
+    func symbol(for category: ItemCategory) -> String {
+        picked[category.rawValue] ?? category.defaultSymbol
+    }
+
+    func set(_ symbol: String, for category: ItemCategory) {
+        picked[category.rawValue] = symbol == category.defaultSymbol ? nil : symbol
+        defaults.set(picked, forKey: Self.storageKey)
     }
 }
 
@@ -52,11 +83,8 @@ final class CustomCategory {
         CategoryOption(key: key, title: name, symbol: symbol, isCustom: true)
     }
 
-    /// Icons offered when creating a category.
-    static let symbols = [
-        "tag", "heart", "star", "camera", "gamecontroller", "book", "fork.knife", "cup.and.saucer",
-        "pawprint", "figure.walk", "dumbbell", "bicycle", "snowflake", "beach.umbrella", "cross.case", "gift",
-    ]
+    /// The icon a new category starts with.
+    static let defaultSymbol = "tag"
 
     /// Deletes the category and moves everything filed under it to Other.
     static func delete(_ category: CustomCategory, in context: ModelContext) {
@@ -88,6 +116,24 @@ struct CategoryOption: Identifiable, Hashable {
 /// Every category in display order, and the lookup from an item's stored key to what to show.
 struct CategoryCatalog {
     let custom: [CustomCategory]
+
+    /// Icons to pick from for any category, built-in defaults first. Six to a row.
+    static let iconChoices = [
+        "tshirt", "drop", "bolt", "doc.text", "shippingbox", "tag",
+        "heart", "star", "camera", "gamecontroller", "book", "fork.knife",
+        "cup.and.saucer", "pawprint", "figure.walk", "dumbbell", "bicycle", "snowflake",
+        "beach.umbrella", "cross.case", "pills", "gift", "bag", "briefcase",
+        "airplane", "car", "sun.max", "leaf", "headphones", "creditcard",
+    ]
+
+    /// Changes the icon of the category stored under `key`, built-in or custom.
+    func setSymbol(_ symbol: String, forKey key: String) {
+        if let builtIn = ItemCategory(rawValue: key) {
+            BuiltInCategoryIcons.shared.set(symbol, for: builtIn)
+        } else if let category = custom.first(where: { $0.key == key }) {
+            category.symbol = symbol
+        }
+    }
 
     /// Built-ins first, then the user's categories, with Other last as the catch-all.
     var all: [CategoryOption] {

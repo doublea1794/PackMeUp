@@ -21,6 +21,7 @@ enum Palette {
     static let accent        = dynamic(light: 0x2D5A43, dark: 0x3D7A58) // evergreen fill (white text on top)
     static let accentText    = dynamic(light: 0x2D5A43, dark: 0x8CC4A0) // evergreen text and icons
     static let accentSoft    = dynamic(light: 0xE8EFEA, dark: 0x1E2B23) // tinted backgrounds
+    static let accentLine    = dynamic(light: 0xCFE0D4, dark: 0x2C4235) // faint outline on tinted cards
 
     static let earth         = dynamic(light: 0x7A6650, dark: 0xC8B597) // bark: category icons
     static let earthSoft     = dynamic(light: 0xF2EDE4, dark: 0x2A2620) // sand: category chips
@@ -44,6 +45,7 @@ enum Theme {
     static let accent        = Color(Palette.accent)
     static let accentText    = Color(Palette.accentText)
     static let accentSoft    = Color(Palette.accentSoft)
+    static let accentLine    = Color(Palette.accentLine)
     static let onAccent      = Color.white
     static let earth         = Color(Palette.earth)
     static let earthSoft     = Color(Palette.earthSoft)
@@ -88,7 +90,9 @@ enum Space {
 }
 
 enum Radius {
-    static let card: CGFloat = 20
+    /// A touch rounder than the white list sections (26pt on iOS 26). A list clips a row to its
+    /// section's corners, so a card in a row must be at least that round or its border gets cut off.
+    static let card: CGFloat = 28
     static let chip: CGFloat = 8
 }
 
@@ -115,6 +119,23 @@ extension Font {
     static let appSubhead = inter(15, relativeTo: .subheadline)
     static let appSubheadStrong = inter(15, .semibold, relativeTo: .subheadline)
     static let appCaption = inter(13, .medium, relativeTo: .footnote)
+    /// Labels over a group of rows, such as "Packing lists" or "Presets".
+    static let appLabel = inter(15, .semibold, relativeTo: .subheadline)
+}
+
+/// The label over a group of rows, such as "Packing lists" or "Presets".
+struct SectionLabel: View {
+    let text: String
+
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
+        Text(text)
+            .font(.appLabel)
+            .foregroundStyle(Theme.textSecondary)
+            .textCase(nil)
+            .accessibilityAddTraits(.isHeader)
+    }
 }
 
 // MARK: - Components
@@ -124,6 +145,7 @@ struct CardStyle: ViewModifier {
     var padding: CGFloat = Space.l
     var fill: Color = Theme.surface
     var stroke: Color = Theme.border
+    var lineWidth: CGFloat = 1
 
     func body(content: Content) -> some View {
         content
@@ -136,14 +158,15 @@ struct CardStyle: ViewModifier {
             }
             .overlay {
                 RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-                    .strokeBorder(stroke, lineWidth: 1)
+                    .strokeBorder(stroke, lineWidth: lineWidth)
             }
     }
 }
 
 extension View {
-    func card(padding: CGFloat = Space.l, fill: Color = Theme.surface, stroke: Color = Theme.border) -> some View {
-        modifier(CardStyle(padding: padding, fill: fill, stroke: stroke))
+    func card(padding: CGFloat = Space.l, fill: Color = Theme.surface, stroke: Color = Theme.border,
+              lineWidth: CGFloat = 1) -> some View {
+        modifier(CardStyle(padding: padding, fill: fill, stroke: stroke, lineWidth: lineWidth))
     }
 
     /// Neutral page background used behind lists and forms.

@@ -62,6 +62,9 @@ enum CardRowMetrics {
     /// Inset from a card's edge to its content. Category headers, the trip title and the progress
     /// card use it too, so icons, check circles and text all start on one vertical line.
     static let contentInset: CGFloat = Space.l + Space.xs
+    /// Gap between the screen edge and a card in a plain list, matching an inset-grouped list's
+    /// side margin on iPhone, so cards line up on every screen.
+    static let listMargin: CGFloat = Space.l + Space.xs
     /// Shortest a row gets, which keeps its tap targets comfortably large.
     static let rowHeight: CGFloat = 52
 }

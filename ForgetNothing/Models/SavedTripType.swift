@@ -14,6 +14,8 @@ final class SavedTripType {
     var createdAt: Date = Date()
     /// The `TripTemplate` raw value this list was seeded from, or nil for a user's own trip type.
     var presetKey: String?
+    /// An optional description the user writes under the list's name. Empty until they add one.
+    var notes: String = ""
 
     @Relationship(deleteRule: .cascade, inverse: \SavedTripTypeItem.tripType)
     var items: [SavedTripTypeItem] = []
@@ -68,10 +70,11 @@ final class SavedTripType {
         return type
     }
 
-    /// Puts a preset back to the built-in name and items.
+    /// Puts a preset back to the built-in name and items, with no description.
     func resetToDefaults() {
         guard let preset else { return }
         name = preset.title
+        notes = ""
         let old = items
         items = []
         old.forEach { $0.modelContext?.delete($0) }

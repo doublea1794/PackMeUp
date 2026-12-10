@@ -9,6 +9,7 @@ struct EssentialsView: View {
 
     @State private var showingAdd = false
     @State private var editing: EssentialItem?
+    @State private var changingIcon: CategoryOption?
 
     private var catalog: CategoryCatalog { CategoryCatalog(custom: customCategories) }
 
@@ -19,9 +20,7 @@ struct EssentialsView: View {
             Text("When you create a trip, you can add these in one tap. To add them to an existing trip, use Add essentials in the trip's menu.")
                 .font(.appSubhead)
                 .foregroundStyle(Theme.textSecondary)
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets(top: 0, leading: CardRowMetrics.contentInset,
-                                          bottom: Space.s, trailing: CardRowMetrics.contentInset))
+                .pageIntroRow()
 
             if essentials.isEmpty {
                 Text("No essentials yet. Tap + below to add one.")
@@ -49,7 +48,7 @@ struct EssentialsView: View {
                         }
                     }
                 } header: {
-                    ListSectionHeader(category: category)
+                    ListSectionHeader(category: category) { changingIcon = category }
                 }
             }
         }
@@ -70,6 +69,7 @@ struct EssentialsView: View {
         .sheet(item: $editing) { essential in
             EditItemSheet(item: essential)
         }
+        .categoryIconSheet($changingIcon)
     }
 }
 
@@ -88,13 +88,14 @@ struct ListItemLabel: View {
     }
 }
 
-/// Category heading for the Essentials and trip list editors.
+/// Category heading for the Essentials and trip list editors. Tap the icon to change it.
 struct ListSectionHeader: View {
     let category: CategoryOption
+    var onChangeIcon: () -> Void
 
     var body: some View {
         HStack(spacing: Space.m) {
-            CategoryChip(symbol: category.symbol, size: 30)
+            CategoryIconButton(category: category, action: onChangeIcon)
             Text(category.title)
                 .font(.appSection)
                 .foregroundStyle(Theme.textPrimary)

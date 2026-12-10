@@ -1,7 +1,8 @@
 import SwiftUI
 import SwiftData
 
-/// Built-in categories for reference, plus the user's own, which they can add, rename and delete.
+/// Built-in categories and the user's own. Tap any category's icon to change it; the user's own
+/// can also be renamed and deleted.
 struct CategoriesView: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \CustomCategory.createdAt) private var customCategories: [CustomCategory]
@@ -9,31 +10,43 @@ struct CategoriesView: View {
     @State private var creating = false
     @State private var editing: CustomCategory?
     @State private var deleting: CustomCategory?
+    @State private var changingIcon: CategoryOption?
 
     var body: some View {
         List {
+            PageTitle(text: "Categories")
+
             Section {
                 ForEach(customCategories) { category in
-                    Button { editing = category } label: {
-                        row(title: category.name, symbol: category.symbol, showsChevron: true)
-                    }
-                    .buttonStyle(.plain)
-                    .swipeActions(edge: .trailing) {
-                        Button(role: .destructive) { deleting = category } label: {
-                            Label("Delete", systemImage: "trash")
+                    row(category.option) { editing = category }
+                        .swipeActions(edge: .trailing) {
+                            Button(role: .destructive) { deleting = category } label: {
+                                Label("Delete", systemImage: "trash")
+                            }
+                            .tint(Theme.danger)
                         }
-                        .tint(Theme.danger)
-                    }
-                    .accessibilityHint("Edits this category")
+                        .accessibilityHint("Edits this category")
                 }
                 Button { creating = true } label: {
-                    Label("New category", systemImage: "plus")
-                        .font(.appBody)
-                        .foregroundStyle(Theme.accentText)
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    HStack(spacing: Space.m) {
+                        // Sized like the category icons, so the label starts where their names do.
+                        Image(systemName: "plus")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(Theme.accentText)
+                            .frame(width: CategoryRowMetrics.chipSize, height: CategoryRowMetrics.chipSize)
+                            .background(Theme.accentSoft, in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
+                            .accessibilityHidden(true)
+                        Text("New category")
+                            .font(.appBody)
+                            .foregroundStyle(Theme.accentText)
+                        Spacer(minLength: 0)
+                    }
+                    .frame(minHeight: CategoryRowMetrics.rowHeight)
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
             } header: {
-                sectionHeader("Your categories")
+                SectionLabel("Your categories")
             } footer: {
                 Text(customCategories.isEmpty
                      ? "Make your own groups, like Kids, Ski gear or Camera."
@@ -45,23 +58,29 @@ struct CategoriesView: View {
 
             Section {
                 ForEach(ItemCategory.allCases) { category in
-                    row(title: category.title, symbol: category.symbol, showsChevron: false)
+                    row(category.option) { changingIcon = category.option }
+                        .accessibilityHint("Changes this category's icon")
                 }
             } header: {
-                sectionHeader("Built in")
+                SectionLabel("Built in")
+            } footer: {
+                Text("Tap a category's icon to change it.")
+                    .font(.appCaption)
+                    .foregroundStyle(Theme.textSecondary)
             }
             .listRowBackground(Theme.surface)
         }
         .listStyle(.insetGrouped)
+        .listSectionSpacing(Space.l)
         .pageBackground()
-        .navigationTitle("Categories")
-        .navigationBarTitleDisplayMode(.large)
+        .inlinePageTitle("Categories")
         .sheet(isPresented: $creating) {
             CategoryEditorSheet(category: nil)
         }
         .sheet(item: $editing) { category in
             CategoryEditorSheet(category: category)
         }
+        .categoryIconSheet($changingIcon)
         .confirmationDialog("Delete this category?", isPresented: isDeleting, titleVisibility: .visible,
                             presenting: deleting) { category in
             Button("Delete \(category.name)", role: .destructive) {
@@ -76,30 +95,165 @@ struct CategoriesView: View {
         Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } })
     }
 
-    private func row(title: String, symbol: String, showsChevron: Bool) -> some View {
+    /// The icon opens the icon picker; the rest of the row runs `action`.
+    private func row(_ category: CategoryOption, action: @escaping () -> Void) -> some View {
         HStack(spacing: Space.m) {
-            CategoryChip(symbol: symbol, size: 30)
-            Text(title)
-                .font(.appBody)
-                .foregroundStyle(Theme.textPrimary)
-            Spacer()
-            if showsChevron {
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Theme.textTertiary)
+            CategoryIconButton(category: category, size: CategoryRowMetrics.chipSize) {
+                changingIcon = category
             }
+            Button(action: action) {
+                HStack(spacing: Space.m) {
+                    Text(category.title)
+                        .font(.appBody)
+                        .foregroundStyle(Theme.textPrimary)
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Theme.textTertiary)
+                        .accessibilityHidden(true)
+                }
+                .frame(minHeight: CategoryRowMetrics.rowHeight)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
         }
-        .frame(minHeight: 44)
-        .contentShape(Rectangle())
-    }
-
-    private func sectionHeader(_ title: String) -> some View {
-        Text(title)
-            .font(.appCaption)
-            .foregroundStyle(Theme.textSecondary)
-            .textCase(nil)
     }
 }
+
+private enum CategoryRowMetrics {
+    /// Matches the icons in Account's rows, so names start on the same line on both screens.
+    static let chipSize: CGFloat = 32
+    static let rowHeight: CGFloat = 48
+}
+
+// MARK: - Changing a category's icon
+
+/// A category's icon that opens the icon picker when tapped.
+struct CategoryIconButton: View {
+    let category: CategoryOption
+    var size: CGFloat = 30
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            CategoryChip(symbol: category.symbol, size: size)
+                // Reaches past the icon so the tap target is at least 44pt without moving anything.
+                .contentShape(Rectangle().inset(by: -max(0, (44 - size) / 2)))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(category.title) icon")
+        .accessibilityHint("Changes the icon")
+    }
+}
+
+extension View {
+    /// Shows the icon picker for whichever category `category` is set to.
+    func categoryIconSheet(_ category: Binding<CategoryOption?>) -> some View {
+        sheet(item: category) { CategoryIconSheet(category: $0) }
+    }
+}
+
+/// Pick a new icon for a category, built-in or custom.
+struct CategoryIconSheet: View {
+    let category: CategoryOption
+
+    @Environment(\.dismiss) private var dismiss
+    @Query private var customCategories: [CustomCategory]
+    @State private var symbol: String
+
+    init(category: CategoryOption) {
+        self.category = category
+        _symbol = State(initialValue: category.symbol)
+    }
+
+    private var hasChanged: Bool { symbol != category.symbol }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    CategoryIconGrid(selection: $symbol)
+                } header: {
+                    // A preview of the category with the icon picked so far.
+                    HStack(spacing: Space.m) {
+                        CategoryChip(symbol: symbol, size: 32)
+                        Text(category.title)
+                            .font(.appHeadline)
+                            .foregroundStyle(Theme.textPrimary)
+                    }
+                    .textCase(nil)
+                    .padding(.bottom, Space.xs)
+                    .animation(.easeOut(duration: 0.15), value: symbol)
+                }
+                .listRowBackground(Theme.surface)
+            }
+            .pageBackground()
+            .navigationTitle("Choose icon")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                        .foregroundStyle(Theme.textPrimary)
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(action: save) {
+                        Text("Save").foregroundStyle(hasChanged ? Theme.onAccent : Theme.textTertiary)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(Theme.accent)
+                    .disabled(!hasChanged)
+                }
+            }
+        }
+        .foregroundStyle(Theme.textPrimary)
+        .tint(Theme.accentText)
+        .presentationBackground(Theme.background)
+        .presentationDetents([.medium, .large])
+    }
+
+    private func save() {
+        CategoryCatalog(custom: customCategories).setSymbol(symbol, forKey: category.key)
+        dismiss()
+    }
+}
+
+/// Icons to choose from, six to a row. An icon picked before that isn't offered anymore stays
+/// first in the grid, so the current choice always shows.
+struct CategoryIconGrid: View {
+    @Binding var selection: String
+    @State private var options: [String]
+
+    init(selection: Binding<String>) {
+        _selection = selection
+        let choices = CategoryCatalog.iconChoices
+        let current = selection.wrappedValue
+        _options = State(initialValue: choices.contains(current) ? choices : [current] + choices)
+    }
+
+    var body: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Space.s), count: 6),
+                  spacing: Space.s) {
+            ForEach(options, id: \.self) { option in
+                Button { selection = option } label: {
+                    Image(systemName: option)
+                        .font(.system(size: 18, weight: .medium))
+                        .foregroundStyle(option == selection ? Theme.onAccent : Theme.earth)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(option == selection ? Theme.accent : Theme.earthSoft,
+                                    in: RoundedRectangle(cornerRadius: Radius.chip + 2, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(option.replacingOccurrences(of: ".", with: " "))
+                .accessibilityAddTraits(option == selection ? .isSelected : [])
+            }
+        }
+        .padding(.vertical, Space.xs)
+        .animation(.easeOut(duration: 0.15), value: selection)
+        .sensoryFeedback(.selection, trigger: selection)
+    }
+}
+
+// MARK: - Create or edit a custom category
 
 /// Create a category (pass nil) or rename one and change its icon.
 struct CategoryEditorSheet: View {
@@ -117,7 +271,7 @@ struct CategoryEditorSheet: View {
         self.category = category
         self.onSave = onSave
         _name = State(initialValue: category?.name ?? "")
-        _symbol = State(initialValue: category?.symbol ?? CustomCategory.symbols[0])
+        _symbol = State(initialValue: category?.symbol ?? CustomCategory.defaultSymbol)
     }
 
     private var trimmed: String { name.trimmingCharacters(in: .whitespaces) }
@@ -145,29 +299,9 @@ struct CategoryEditorSheet: View {
                 .listRowBackground(Theme.surface)
 
                 Section {
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Space.s), count: 6),
-                              spacing: Space.s) {
-                        ForEach(CustomCategory.symbols, id: \.self) { option in
-                            Button { symbol = option } label: {
-                                Image(systemName: option)
-                                    .font(.system(size: 18, weight: .medium))
-                                    .foregroundStyle(option == symbol ? Theme.onAccent : Theme.earth)
-                                    .frame(maxWidth: .infinity, minHeight: 44)
-                                    .background(option == symbol ? Theme.accent : Theme.earthSoft,
-                                                in: RoundedRectangle(cornerRadius: Radius.chip + 2, style: .continuous))
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel(option.replacingOccurrences(of: ".", with: " "))
-                            .accessibilityAddTraits(option == symbol ? .isSelected : [])
-                        }
-                    }
-                    .padding(.vertical, Space.xs)
-                    .animation(.easeOut(duration: 0.15), value: symbol)
+                    CategoryIconGrid(selection: $symbol)
                 } header: {
-                    Text("Icon")
-                        .font(.appCaption)
-                        .foregroundStyle(Theme.textSecondary)
-                        .textCase(nil)
+                    SectionLabel("Icon")
                 }
                 .listRowBackground(Theme.surface)
             }

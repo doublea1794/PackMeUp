@@ -27,13 +27,15 @@ struct TripDetailView: View {
     @State private var showingSaveType = false
     @State private var saveTypeName = ""
     @State private var showingPaywall = false
+    @State private var changingIcon: CategoryOption?
 
     private static let titleRowID = "trip-title"
 
     var body: some View {
         ScrollViewReader { proxy in
             List {
-                TripTitle(trip: trip, isEditing: $renaming)
+                EditableTitle(name: $trip.name, isEditing: $renaming,
+                              placeholder: "Trip name", hint: "Renames the trip")
                     .id(Self.titleRowID)
                     .pageTitleRow()
 
@@ -73,7 +75,8 @@ struct TripDetailView: View {
                     } header: {
                         CategoryHeader(category: category,
                                        items: catalog.items(trip.items, in: category.key),
-                                       isCollapsed: collapsed.contains(category.key)) {
+                                       isCollapsed: collapsed.contains(category.key),
+                                       onChangeIcon: { changingIcon = category }) {
                             withAnimation(reduceMotion ? nil : .snappy) {
                                 if collapsed.contains(category.key) {
                                     collapsed.remove(category.key)
@@ -112,6 +115,7 @@ struct TripDetailView: View {
         .sheet(item: $editingItem) { item in
             EditItemSheet(item: item)
         }
+        .categoryIconSheet($changingIcon)
         .sheet(isPresented: $showingReminder) {
             ReminderSheet(trip: trip)
         }
@@ -212,11 +216,15 @@ struct TripDetailView: View {
 
 // MARK: - Title
 
-/// The trip's name as the page title. Tap it to rename the trip in place; the check saves the name.
-/// Leaving the field any other way (scrolling, tapping elsewhere) keeps the old name.
-struct TripTitle: View {
-    @Bindable var trip: Trip
+/// A name shown as the page title (a trip's, or a trip list's). Tap it to rename in place; the check
+/// saves the name. Leaving the field any other way (scrolling, tapping elsewhere) keeps the old name.
+struct EditableTitle: View {
+    @Binding var name: String
     @Binding var isEditing: Bool
+    /// Shown in the empty field, such as "Trip name".
+    let placeholder: String
+    /// What tapping the title does, for VoiceOver, such as "Renames the trip".
+    let hint: String
 
     @State private var draft = ""
     @FocusState private var focused: Bool
@@ -227,7 +235,7 @@ struct TripTitle: View {
         Group {
             if isEditing {
                 HStack(spacing: Space.s) {
-                    TextField("Trip name", text: $draft)
+                    TextField(placeholder, text: $draft)
                         .font(.appDisplay)
                         .foregroundStyle(Theme.textPrimary)
                         .tint(Theme.accent)
@@ -246,17 +254,17 @@ struct TripTitle: View {
                     .disabled(trimmed.isEmpty)
                     .accessibilityLabel("Save name")
                 }
-                .onAppear { draft = trip.name }
+                .onAppear { draft = name }
                 .task { focused = true }
             } else {
-                Text(trip.name)
+                Text(name)
                     .font(.appDisplay)
                     .foregroundStyle(Theme.textPrimary)
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     .contentShape(Rectangle())
                     .onTapGesture { isEditing = true }
                     .accessibilityAddTraits([.isHeader, .isButton])
-                    .accessibilityHint("Renames the trip")
+                    .accessibilityHint(hint)
                     .accessibilityAction { isEditing = true }
             }
         }
@@ -266,7 +274,7 @@ struct TripTitle: View {
     }
 
     private func save() {
-        if !trimmed.isEmpty { trip.name = trimmed }
+        if !trimmed.isEmpty { name = trimmed }
         isEditing = false
     }
 }
@@ -344,7 +352,7 @@ struct ProgressHeader: View {
         }
         .card(padding: CardRowMetrics.contentInset,
               fill: trip.isFullyPacked ? Theme.accentSoft : Theme.surface,
-              stroke: trip.isFullyPacked ? Theme.accent.opacity(0.35) : Theme.border)
+              stroke: trip.isFullyPacked ? Theme.accentLine : Theme.border)
         .animation(.spring(duration: 0.4), value: trip.isFullyPacked)
         .animation(.snappy, value: trip.packedCount)
     }
@@ -352,38 +360,42 @@ struct ProgressHeader: View {
 
 // MARK: - Category header
 
+/// A category's heading in a trip. The icon changes the category's icon; the rest collapses the section.
 struct CategoryHeader: View {
     let category: CategoryOption
     let items: [PackingItem]
     let isCollapsed: Bool
+    var onChangeIcon: () -> Void
     var onToggle: () -> Void
 
     private var packed: Int { items.filter(\.isPacked).count }
 
     var body: some View {
-        Button(action: onToggle) {
-            HStack(spacing: Space.m) {
-                CategoryChip(symbol: category.symbol, size: 30)
-                Text(category.title)
-                    .font(.appSection)
-                    .foregroundStyle(Theme.textPrimary)
-                Spacer()
-                Text("\(packed)/\(items.count) packed")
-                    .font(.appCaption)
-                    .foregroundStyle(packed == items.count ? Theme.accentText : Theme.textSecondary)
-                    .monospacedDigit()
-                Image(systemName: "chevron.down")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Theme.textSecondary)
-                    .rotationEffect(.degrees(isCollapsed ? -90 : 0))
+        HStack(spacing: Space.m) {
+            CategoryIconButton(category: category, action: onChangeIcon)
+            Button(action: onToggle) {
+                HStack(spacing: Space.m) {
+                    Text(category.title)
+                        .font(.appSection)
+                        .foregroundStyle(Theme.textPrimary)
+                    Spacer()
+                    Text("\(packed)/\(items.count) packed")
+                        .font(.inter(15, .medium, relativeTo: .subheadline))
+                        .foregroundStyle(packed == items.count ? Theme.accentText : Theme.textSecondary)
+                        .monospacedDigit()
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Theme.textSecondary)
+                        .rotationEffect(.degrees(isCollapsed ? -90 : 0))
+                }
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
             }
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(category.title), \(packed) of \(items.count) packed")
+            .accessibilityHint(isCollapsed ? "Expands section" : "Collapses section")
         }
-        .buttonStyle(.plain)
         .textCase(nil)
-        .accessibilityLabel("\(category.title), \(packed) of \(items.count) packed")
-        .accessibilityHint(isCollapsed ? "Expands section" : "Collapses section")
         .categoryHeaderInsets()
     }
 }

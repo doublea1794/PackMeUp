@@ -49,7 +49,7 @@ struct NewTripSheet: View {
                                subtitle: "\(preset.items.count) items", symbol: preset.symbol)
                     }
                 } header: {
-                    sectionHeader("Start from")
+                    SectionLabel("Start from")
                 } footer: {
                     Text("Change what's in these lists in Account, under Trip lists.")
                         .font(.appCaption)
@@ -64,7 +64,7 @@ struct NewTripSheet: View {
                     }
                     .onDelete(perform: deleteSavedTypes)
                 } header: {
-                    sectionHeader("Your trip types")
+                    SectionLabel("Your trip types")
                 } footer: {
                     Text(savedTypes.isEmpty
                          ? "Save any trip as a trip type from its \u{2026} menu to reuse its list here."
@@ -81,7 +81,7 @@ struct NewTripSheet: View {
                                    subtitle: "\(trip.items.count) items", symbol: "arrow.triangle.2.circlepath")
                         }
                     } header: {
-                        sectionHeader("Duplicate a past trip")
+                        SectionLabel("Duplicate a past trip")
                     }
                     .listRowBackground(Theme.surface)
                 }
@@ -113,13 +113,6 @@ struct NewTripSheet: View {
         } message: {
             Text(missingEssentialsSummary)
         }
-    }
-
-    private func sectionHeader(_ title: String) -> some View {
-        Text(title)
-            .font(.appCaption)
-            .foregroundStyle(Theme.textSecondary)
-            .textCase(nil)
     }
 
     private func option(_ value: StartingPoint, title: String, subtitle: String, symbol: String) -> some View {
