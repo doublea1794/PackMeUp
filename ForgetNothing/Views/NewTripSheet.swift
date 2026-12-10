@@ -28,6 +28,7 @@ struct NewTripSheet: View {
     @State private var endDate = Calendar.current.date(byAdding: .day, value: 9, to: .now) ?? .now
     @State private var askingAboutEssentials = false
     @State private var start: StartingPoint = .blank
+    @State private var destination: DestinationPlace?
     @FocusState private var nameFocused: Bool
 
     var body: some View {
@@ -38,6 +39,7 @@ struct NewTripSheet: View {
                         .font(.appBody)
                         .focused($nameFocused)
                         .submitLabel(.done)
+                    destinationRow
                     TripDateFields(hasDate: $hasDate, start: $date, isMultiDay: $isMultiDay, end: $endDate)
                 }
                 .listRowBackground(Theme.surface)
@@ -115,6 +117,33 @@ struct NewTripSheet: View {
         }
     }
 
+    /// One destination for the new trip; more can be added from the trip's menu.
+    private var destinationRow: some View {
+        NavigationLink {
+            DestinationSearchView { destination = $0 }
+        } label: {
+            HStack(spacing: Space.s) {
+                Text("Destination")
+                Spacer(minLength: Space.s)
+                Text(destination?.name ?? "Optional")
+                    .foregroundStyle(destination == nil ? Theme.textTertiary : Theme.textSecondary)
+                    .lineLimit(1)
+                if destination != nil {
+                    Button { destination = nil } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.system(size: 18))
+                            .foregroundStyle(Theme.textTertiary)
+                            .frame(width: 32, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel("Remove destination")
+                }
+            }
+            .font(.appBody)
+        }
+    }
+
     private func option(_ value: StartingPoint, title: String, subtitle: String, symbol: String) -> some View {
         Button {
             start = value
@@ -167,7 +196,7 @@ struct NewTripSheet: View {
 
     private var defaultName: String {
         switch start {
-        case .blank: "Trip name"
+        case .blank: destination?.name ?? "Trip name"
         case .saved(let type): type.defaultTripName
         case .copy(let trip): trip.name
         }
@@ -193,10 +222,11 @@ struct NewTripSheet: View {
 
     private func create(addingEssentials: Bool) {
         let trimmed = name.trimmingCharacters(in: .whitespaces)
-        let finalName = trimmed.isEmpty ? (start == .blank ? "New trip" : defaultName) : trimmed
+        let finalName = trimmed.isEmpty ? (start == .blank && destination == nil ? "New trip" : defaultName) : trimmed
         let trip = Trip(name: finalName, date: hasDate ? date : nil)
         trip.endDate = hasDate && isMultiDay ? endDate : nil
         context.insert(trip)
+        if let destination { trip.addDestination(destination) }
 
         switch start {
         case .blank:

@@ -15,6 +15,7 @@ struct TripDetailView: View {
     @State private var confirmingDelete = false
     @State private var showingAddItem = false
     @State private var showingDates = false
+    @State private var showingDestinations = false
     @State private var essentialsMessage: String?
     @Query(sort: \EssentialItem.createdAt) private var essentials: [EssentialItem]
     @State private var lastCategory = ItemCategory.clothes.rawValue
@@ -122,6 +123,9 @@ struct TripDetailView: View {
         .sheet(isPresented: $showingDates) {
             TripDatesSheet(trip: trip)
         }
+        .sheet(isPresented: $showingDestinations) {
+            TripDestinationsSheet(trip: trip)
+        }
         .alert(essentialsMessage ?? "", isPresented: Binding(get: { essentialsMessage != nil },
                                                              set: { if !$0 { essentialsMessage = nil } })) {
             Button("OK", role: .cancel) {}
@@ -155,6 +159,10 @@ struct TripDetailView: View {
             }
             Button { showingDates = true } label: {
                 Label(trip.date == nil ? "Add dates" : "Edit dates", systemImage: "calendar")
+            }
+            Button { showingDestinations = true } label: {
+                Label(trip.destinations.isEmpty ? "Add destination" : "Edit destinations",
+                      systemImage: "mappin.and.ellipse")
             }
             Button(action: addEssentials) { Label("Add essentials", systemImage: "star") }
                 .disabled(essentials.isEmpty)
@@ -287,10 +295,20 @@ struct ProgressHeader: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.m) {
-            if let dateText = trip.longDateText {
-                Text(dateText)
-                    .font(.appSubhead)
-                    .foregroundStyle(Theme.textSecondary)
+            if trip.destinationSubtitle != nil || trip.longDateText != nil {
+                VStack(alignment: .leading, spacing: 2) {
+                    if let places = trip.destinationSubtitle {
+                        Text(places)
+                            .font(.appSubheadStrong)
+                            .foregroundStyle(Theme.textPrimary)
+                            .accessibilityLabel("Destination: \(places)")
+                    }
+                    if let dateText = trip.longDateText {
+                        Text(dateText)
+                            .font(.appSubhead)
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                }
             }
 
             HStack(alignment: .firstTextBaseline) {

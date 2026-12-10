@@ -16,6 +16,10 @@ final class Trip {
     @Relationship(deleteRule: .cascade, inverse: \PackingItem.trip)
     var items: [PackingItem] = []
 
+    /// Where the trip goes, in any order; use `orderedDestinations` (TripDestination.swift).
+    @Relationship(deleteRule: .cascade, inverse: \TripDestination.trip)
+    var destinations: [TripDestination] = []
+
     init(name: String, date: Date? = nil) {
         self.name = name
         self.date = date

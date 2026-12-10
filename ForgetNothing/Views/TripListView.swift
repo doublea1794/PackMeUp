@@ -123,6 +123,7 @@ struct TripListView: View {
         let copy = Trip(name: "\(trip.name) copy", date: trip.date)
         copy.endDate = trip.endDate
         context.insert(copy)
+        copy.addDestinations(from: trip)
         copy.addItems(from: trip.items.sorted { $0.createdAt < $1.createdAt })
     }
 
@@ -143,10 +144,11 @@ struct TripRowCard: View {
                         .font(.appHeadline)
                         .foregroundStyle(Theme.textPrimary)
                         .lineLimit(2)
-                    if let dateText = trip.shortDateText {
-                        Text(dateText)
+                    if let details = detailText {
+                        Text(details)
                             .font(.appSubhead)
                             .foregroundStyle(Theme.textSecondary)
+                            .lineLimit(2)
                     }
                 }
                 Spacer(minLength: 0)
@@ -172,6 +174,12 @@ struct TripRowCard: View {
         }
         .card(padding: CardRowMetrics.contentInset)
         .contentShape(RoundedRectangle(cornerRadius: Radius.card))
+    }
+
+    /// "Lisbon · Fri, Nov 27 – Mon, Nov 30", or whichever part the trip has.
+    private var detailText: String? {
+        let parts = [trip.destinationSubtitle, trip.shortDateText].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
     private var statusText: String {
