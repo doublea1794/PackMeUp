@@ -13,7 +13,7 @@ struct ForgetNothingApp: App {
         UNUserNotificationCenter.current().delegate = notificationDelegate
 
         do {
-            container = try ModelContainer(for: Trip.self, PackingItem.self, TripDestination.self, EssentialItem.self,
+            container = try ModelContainer(for: Trip.self, PackingItem.self, TripDestination.self, Bag.self, EssentialItem.self,
                                            SavedTripType.self, SavedTripTypeItem.self, CustomCategory.self)
         } catch {
             fatalError("Could not open the trips database: \(error)")
@@ -51,6 +51,15 @@ enum DemoData {
                                                countryCode: "PT", timeZoneIdentifier: "Europe/Lisbon"))
         for (name, category) in TripTemplate.weekend.items { lisbon.addItem(name, category: category) }
         lisbon.items.prefix(4).forEach { $0.isPacked = true }
+
+        let backpack = Bag(name: "Backpack", kind: .personalItem, order: 0)
+        let carryOn = Bag(name: "Carry-on", kind: .carryOn, order: 1)
+        carryOn.lengthCm = 55; carryOn.widthCm = 40; carryOn.depthCm = 23; carryOn.emptyWeightGrams = 2300
+        context.insert(backpack)
+        context.insert(carryOn)
+        let weekendItems = lisbon.items.sorted { $0.createdAt < $1.createdAt }
+        lisbon.move(Array(weekendItems.prefix(5)), to: carryOn)
+        lisbon.move(Array(weekendItems.dropFirst(5).prefix(3)), to: backpack)
 
         let camping = Trip(name: "Yosemite camping", date: Calendar.current.date(byAdding: .day, value: 40, to: .now))
         context.insert(camping)

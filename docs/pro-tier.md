@@ -1,7 +1,8 @@
 # Forget Nothing Pro: plan
 
 Status (December 2026): saved trip types shipped in build 5 as the first Pro feature (free users keep one).
-Trip destinations (phase 2) are built; bags are next. Everything else below is planned.
+Trip destinations and bags (phase 2) are built; weather and smart suggestions are next.
+Everything else below is planned.
 The StoreKit groundwork is `Services/Entitlements.swift`, `ForgetNothing.storekit`, and
 `Views/ProPaywallView.swift`. The paywall opens from the "Pro" pill on the Trips screen.
 
@@ -99,11 +100,14 @@ unique attributes, so CloudKit can be turned on later for shared trips (3m) with
 - Flights come later as their own model (`TripFlight`: airline, flight number, date, fare type,
   order) with the airline check (3h). That is a new model, so a lightweight migration.
 
-### 3c. Bags and item weights
-- `Bag` model for the user's own luggage: name, kind (personal item, carry-on, checked), outer
-  size in cm, empty weight, order. Managed in Account, set up once.
-- `PackingItem.bag` (nil = not in a bag yet). A trip's bag view shows each bag's items, so
-  "what was in my checked bag" is one tap if a bag gets lost (shareable as text).
+### 3c. Bags (phase 2, built) and item weights (Pro, phase 3)
+- `Bag` model for the user's own luggage: name, kind (personal item, carry-on, checked, other),
+  outer size (stored in cm, shown in cm or inches by region), empty weight (stored in grams,
+  shown in kg or lb), order. Managed in Account > Bags, set up once and shared by every trip.
+- `PackingItem.bag` (nil = not in a bag yet). Each trip has a By category / By bag toggle. By bag
+  lists each bag's items with "Add items" (a multi-select sheet) and "Share list", so "what was
+  in my checked bag" is one tap if a bag gets lost. The item editor also has a Bag picker.
+  Deleting a bag keeps its items on their trips, in no bag; copying a trip keeps each item's bag.
 - Weights (Pro): an `ItemWeight` lookup keyed by the lowercased item name (grams, and whether
   the user set it or it was estimated), so every list with "Hiking boots" shares one value.
   The user's own value always wins.
@@ -309,8 +313,8 @@ Privacy nutrition label changes (today the app is presumably "Data Not Collected
 1. **Saved trip types (shipped in build 5).** Free limit of one saved type. Still to do: create
    the subscription group and products in App Store Connect and write the privacy policy. Keep
    the paywall in TestFlight: saved types alone are too thin for a subscription.
-2. **Destinations and bags (in progress).** Destinations on trips first, then the user's bags
-   and putting items into bags. Free, no server.
+2. **Destinations and bags (built).** Destinations on trips, the user's bags in Account, and a
+   By bag view on each trip for putting items into bags and sharing a bag's list. Free, no server.
 3. **Weather and smart suggestions.** WeatherKit forecast (free, with attribution), then AI
    suggestions with activities and quantities: on-device Foundation Models first, rule-based
    fallback, then the server fallback with JWS verification and rate limits. Item weight

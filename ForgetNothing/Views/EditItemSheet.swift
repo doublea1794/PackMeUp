@@ -1,15 +1,18 @@
 import SwiftUI
 import SwiftData
 
-/// Edit an item's name, category and quantity. Works for trip items, essentials and trip list items.
+/// Edit an item's name, category and quantity, and for a trip's item, its bag. Works for trip items,
+/// essentials and trip list items.
 struct EditItemSheet<Item: PackableItem>: View {
     let item: Item
 
     @Environment(\.dismiss) private var dismiss
     @Query(sort: \CustomCategory.createdAt) private var customCategories: [CustomCategory]
+    @Query(sort: \Bag.order) private var bags: [Bag]
     @State private var name: String
     @State private var categoryKey: String
     @State private var quantity: Int
+    @State private var bag: Bag?
     @State private var creatingCategory = false
 
     init(item: Item) {
@@ -17,7 +20,11 @@ struct EditItemSheet<Item: PackableItem>: View {
         _name = State(initialValue: item.name)
         _categoryKey = State(initialValue: item.categoryRaw)
         _quantity = State(initialValue: item.quantity)
+        _bag = State(initialValue: (item as? PackingItem)?.bag)
     }
+
+    /// Only a trip's items go in bags; essentials and trip lists are templates.
+    private var packingItem: PackingItem? { item as? PackingItem }
 
     private static var addCategoryTag: String { "add-category" }
 
@@ -55,6 +62,14 @@ struct EditItemSheet<Item: PackableItem>: View {
                         categoryKey = previous
                         creatingCategory = true
                     }
+                    if packingItem != nil && !bags.isEmpty {
+                        Picker("Bag", selection: $bag) {
+                            Text("None").tag(Bag?.none)
+                            ForEach(bags) { option in
+                                Label(option.displayName, systemImage: option.kind.symbol).tag(Bag?.some(option))
+                            }
+                        }
+                    }
                 }
                 .listRowBackground(Theme.surface)
             }
@@ -71,6 +86,7 @@ struct EditItemSheet<Item: PackableItem>: View {
                         item.name = trimmed
                         item.categoryRaw = categoryKey
                         item.quantity = quantity
+                        packingItem?.bag = bag
                         dismiss()
                     } label: {
                         Text("Save").foregroundStyle(trimmed.isEmpty ? Theme.textTertiary : Theme.onAccent)

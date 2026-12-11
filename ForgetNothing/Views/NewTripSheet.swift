@@ -234,7 +234,7 @@ struct NewTripSheet: View {
         case .saved(let type):
             trip.addItems(from: type.orderedItems)
         case .copy(let source):
-            trip.addItems(from: source.items.sorted { $0.createdAt < $1.createdAt })
+            trip.addItems(copyingFrom: source)
         }
         if addingEssentials {
             trip.addEssentials(essentials) // skips anything the starting list already added

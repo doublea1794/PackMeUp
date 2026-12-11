@@ -24,6 +24,7 @@ enum AccountRoute: Hashable {
     case essentials
     case tripLists
     case tripList(SavedTripType)
+    case bags
     case categories
 }
 

@@ -35,19 +35,18 @@ final class Trip {
 
     /// Items in one category: unpacked first (oldest first), then packed.
     func items(in categoryKey: String, catalog: CategoryCatalog) -> [PackingItem] {
-        catalog.items(items, in: categoryKey)
-            .sorted { a, b in
-                if a.isPacked != b.isPacked { return !a.isPacked }
-                return a.createdAt < b.createdAt
-            }
+        catalog.items(items, in: categoryKey).sorted(by: PackingItem.checklistOrder)
     }
 
-    func addItem(_ name: String, categoryKey: String, quantity: Int = 1) {
+    @discardableResult
+    func addItem(_ name: String, categoryKey: String, quantity: Int = 1) -> PackingItem {
         let item = PackingItem(name: name, categoryKey: categoryKey, quantity: max(1, quantity))
         items.append(item)
+        return item
     }
 
-    func addItem(_ name: String, category: ItemCategory, quantity: Int = 1) {
+    @discardableResult
+    func addItem(_ name: String, category: ItemCategory, quantity: Int = 1) -> PackingItem {
         addItem(name, categoryKey: category.rawValue, quantity: quantity)
     }
 
@@ -119,10 +118,18 @@ final class PackingItem: PackableItem {
     var isPacked: Bool = false
     var createdAt: Date = Date()
     var trip: Trip?
+    /// The bag it's packed in, or nil for none yet (Bag.swift).
+    var bag: Bag?
 
     init(name: String, categoryKey: String, quantity: Int = 1) {
         self.name = name
         self.categoryRaw = categoryKey
         self.quantity = quantity
+    }
+
+    /// Checklist order within a group: unpacked first, then oldest first.
+    static func checklistOrder(_ a: PackingItem, _ b: PackingItem) -> Bool {
+        if a.isPacked != b.isPacked { return !a.isPacked }
+        return a.createdAt < b.createdAt
     }
 }

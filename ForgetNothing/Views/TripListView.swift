@@ -124,7 +124,7 @@ struct TripListView: View {
         copy.endDate = trip.endDate
         context.insert(copy)
         copy.addDestinations(from: trip)
-        copy.addItems(from: trip.items.sorted { $0.createdAt < $1.createdAt })
+        copy.addItems(copyingFrom: trip)
     }
 
     private func delete(_ trip: Trip) {
