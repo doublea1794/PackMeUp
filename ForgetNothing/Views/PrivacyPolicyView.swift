@@ -6,7 +6,7 @@ struct PrivacyPolicyView: View {
     @Environment(\.dismiss) private var dismiss
 
     static let contactEmail = "austinarnold1794@yahoo.com"
-    static let lastUpdated = "December 10, 2026"
+    static let lastUpdated = "December 11, 2026"
 
     private struct Section: Identifiable {
         let title: String
@@ -26,6 +26,7 @@ struct PrivacyPolicyView: View {
             "When you search for a trip destination, what you type is sent to Apple Maps as you type, to suggest places. When you pick a place, its name and map location are saved with the trip on your iPhone.",
             "When a trip has a place from search and dates, Forget Nothing asks Apple Weather for the forecast there, or for past years' weather on the same dates while the trip is too far away for a forecast. These requests contain only the place's map location and the dates: not your name, your own location, or anything else about you.",
             "To skip weather, keep a destination as a name only instead of picking a place from search, or leave the trip's dates off.",
+            "Suggest clothes is worked out on your iPhone, by Apple Intelligence where it's available and by built-in rules otherwise. Nothing is sent anywhere for it.",
         ]),
         Section(title: "Forget Nothing Pro purchases", body: [
             "Forget Nothing Pro is an optional subscription sold through the App Store. Apple processes the payment and manages the subscription. We don't receive your name, Apple ID, or payment information.",

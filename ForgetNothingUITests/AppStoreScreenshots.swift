@@ -54,7 +54,13 @@ final class AppStoreScreenshots: XCTestCase {
         let newTrip = app.buttons["New trip"]
         XCTAssertTrue(newTrip.waitForExistence(timeout: 5))
         newTrip.tap()
+        hideKeyboard()
+        // The templates sit below the name, travel and bag sections: scroll until they show.
         let beach = app.staticTexts["Beach"]
+        for _ in 0..<3 where !(beach.exists && beach.isHittable) {
+            app.swipeUp()
+            settle(0.5)
+        }
         XCTAssertTrue(beach.waitForExistence(timeout: 5))
         beach.tap() // pick a template
         hideKeyboard()
@@ -79,18 +85,15 @@ final class AppStoreScreenshots: XCTestCase {
     }
 
     /// The name field is focused when the sheet opens. Close the first-run keyboard tip if it shows,
-    /// then press the keyboard's return key, which ends editing and hides the keyboard.
-    /// Right after that tap the keyboard is still on screen, sliding away, so wait for it to go
-    /// rather than tapping it again.
+    /// then type a return, which ends editing and hides the keyboard. (Tapping the return key
+    /// itself fails on some keyboards, whose key can't be scrolled into view.)
+    /// Right after that the keyboard is still on screen, sliding away, so wait for it to go.
     private func hideKeyboard() {
         let tip = app.buttons["Continue"]
         if tip.waitForExistence(timeout: 2) { tip.tap(); settle() }
         let keyboard = app.keyboards.firstMatch
         guard keyboard.exists else { return }
-        let returnKey = ["Done", "done", "Return", "return"]
-            .map { keyboard.buttons[$0] }
-            .first { $0.exists }
-        (returnKey ?? keyboard.buttons.element(boundBy: keyboard.buttons.count - 1)).tap()
+        app.typeText("\n")
         _ = keyboard.waitForNonExistence(timeout: 3)
         settle()
     }

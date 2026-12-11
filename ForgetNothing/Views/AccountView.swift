@@ -68,6 +68,8 @@ struct AccountView: View {
                     .foregroundStyle(Theme.textTertiary)
                     .frame(maxWidth: .infinity)
                     .padding(.top, Space.l)
+                    // Room to scroll the version clear of the + button, which rises above the tab bar.
+                    .padding(.bottom, 48)
             }
             .listRowBackground(Theme.surface)
         }
@@ -99,7 +101,7 @@ struct AccountView: View {
                 Text("Forget Nothing Pro")
                     .font(.appHeadline)
                     .foregroundStyle(Theme.textPrimary)
-                Text(entitlements.isPro ? "Active. Thanks for your support." : "Unlimited trip types, and more on the way")
+                Text(entitlements.isPro ? "Active. Thanks for your support." : "Unlimited trip types and airline bag checks")
                     .font(.appCaption)
                     .foregroundStyle(Theme.textSecondary)
             }

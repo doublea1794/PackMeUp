@@ -230,6 +230,7 @@ struct TripBagsSheet: View {
     @State private var plan: BagPlan
     @State private var airline: Airline?
     @State private var travelMode: TravelMode?
+    @State private var showingPaywall = false
 
     init(trip: Trip) {
         self.trip = trip
@@ -253,6 +254,32 @@ struct TripBagsSheet: View {
                     BagPlanFields(bringsBags: $bringsBags, plan: $plan)
                 }
                 .listRowBackground(Theme.surface)
+
+                if bringsBags && !entitlements.isPro && (travelMode == nil || travelMode == .air) {
+                    Section {
+                        Button { showingPaywall = true } label: {
+                            HStack(spacing: Space.m) {
+                                CategoryChip(symbol: "airplane", size: 32)
+                                Text("Airline bag check")
+                                    .foregroundStyle(Theme.textPrimary)
+                                Spacer()
+                                Text("Pro")
+                                    .font(.appCaption)
+                                    .foregroundStyle(Theme.accentText)
+                                    .padding(.horizontal, Space.s)
+                                    .padding(.vertical, Space.xs)
+                                    .background(Theme.accentSoft, in: Capsule())
+                            }
+                        }
+                    } header: {
+                        SectionLabel("Bag fees")
+                    } footer: {
+                        Text("With Pro, pick your airline to see if your bags will cost extra.")
+                            .font(.appCaption)
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                    .listRowBackground(Theme.surface)
+                }
 
                 if bringsBags && entitlements.isPro && (travelMode == nil || travelMode == .air) {
                     Section {
@@ -299,6 +326,7 @@ struct TripBagsSheet: View {
         .tint(Theme.accentText)
         .presentationBackground(Theme.background)
         .presentationDetents([.large])
+        .sheet(isPresented: $showingPaywall) { ProPaywallView() }
     }
 
     private func save() {
