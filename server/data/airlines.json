@@ -1,0 +1,234 @@
+[
+  {
+    "code": "EI",
+    "name": "Aer Lingus",
+    "domain": "aerlingus.com"
+  },
+  {
+    "code": "AM",
+    "name": "Aeroméxico",
+    "domain": "aeromexico.com"
+  },
+  {
+    "code": "AC",
+    "name": "Air Canada",
+    "domain": "aircanada.com"
+  },
+  {
+    "code": "AF",
+    "name": "Air France",
+    "domain": "airfrance.com"
+  },
+  {
+    "code": "NZ",
+    "name": "Air New Zealand",
+    "domain": "airnewzealand.com"
+  },
+  {
+    "code": "AS",
+    "name": "Alaska Airlines",
+    "domain": "alaskaair.com",
+    "policyUrl": "https://www.alaskaair.com/content/travel-info/baggage/overview"
+  },
+  {
+    "code": "G4",
+    "name": "Allegiant",
+    "domain": "allegiantair.com"
+  },
+  {
+    "code": "AA",
+    "name": "American Airlines",
+    "domain": "aa.com",
+    "policyUrl": "https://www.aa.com/i18n/travel-info/baggage/baggage.jsp"
+  },
+  {
+    "code": "NH",
+    "name": "ANA",
+    "domain": "ana.co.jp"
+  },
+  {
+    "code": "AV",
+    "name": "Avianca",
+    "domain": "avianca.com"
+  },
+  {
+    "code": "MX",
+    "name": "Breeze Airways",
+    "domain": "flybreeze.com"
+  },
+  {
+    "code": "BA",
+    "name": "British Airways",
+    "domain": "britishairways.com"
+  },
+  {
+    "code": "CX",
+    "name": "Cathay Pacific",
+    "domain": "cathaypacific.com"
+  },
+  {
+    "code": "CM",
+    "name": "Copa Airlines",
+    "domain": "copaair.com"
+  },
+  {
+    "code": "DL",
+    "name": "Delta",
+    "domain": "delta.com",
+    "policyUrl": "https://www.delta.com/us/en/baggage/overview"
+  },
+  {
+    "code": "U2",
+    "name": "easyJet",
+    "domain": "easyjet.com"
+  },
+  {
+    "code": "EK",
+    "name": "Emirates",
+    "domain": "emirates.com"
+  },
+  {
+    "code": "EY",
+    "name": "Etihad",
+    "domain": "etihad.com"
+  },
+  {
+    "code": "AY",
+    "name": "Finnair",
+    "domain": "finnair.com"
+  },
+  {
+    "code": "F9",
+    "name": "Frontier",
+    "domain": "flyfrontier.com",
+    "policyUrl": "https://www.flyfrontier.com/travel/travel-info/bag-options/"
+  },
+  {
+    "code": "HA",
+    "name": "Hawaiian Airlines",
+    "domain": "hawaiianairlines.com"
+  },
+  {
+    "code": "IB",
+    "name": "Iberia",
+    "domain": "iberia.com"
+  },
+  {
+    "code": "JL",
+    "name": "Japan Airlines",
+    "domain": "jal.co.jp"
+  },
+  {
+    "code": "B6",
+    "name": "JetBlue",
+    "domain": "jetblue.com",
+    "policyUrl": "https://www.jetblue.com/help/baggage"
+  },
+  {
+    "code": "KL",
+    "name": "KLM",
+    "domain": "klm.com"
+  },
+  {
+    "code": "KE",
+    "name": "Korean Air",
+    "domain": "koreanair.com"
+  },
+  {
+    "code": "LA",
+    "name": "LATAM",
+    "domain": "latamairlines.com"
+  },
+  {
+    "code": "LH",
+    "name": "Lufthansa",
+    "domain": "lufthansa.com"
+  },
+  {
+    "code": "PD",
+    "name": "Porter Airlines",
+    "domain": "flyporter.com"
+  },
+  {
+    "code": "QF",
+    "name": "Qantas",
+    "domain": "qantas.com"
+  },
+  {
+    "code": "QR",
+    "name": "Qatar Airways",
+    "domain": "qatarairways.com"
+  },
+  {
+    "code": "FR",
+    "name": "Ryanair",
+    "domain": "ryanair.com"
+  },
+  {
+    "code": "SK",
+    "name": "SAS",
+    "domain": "flysas.com"
+  },
+  {
+    "code": "SQ",
+    "name": "Singapore Airlines",
+    "domain": "singaporeair.com"
+  },
+  {
+    "code": "WN",
+    "name": "Southwest",
+    "domain": "southwest.com",
+    "policyUrl": "https://www.southwest.com/help/baggage"
+  },
+  {
+    "code": "NK",
+    "name": "Spirit",
+    "domain": "spirit.com"
+  },
+  {
+    "code": "SY",
+    "name": "Sun Country",
+    "domain": "suncountry.com"
+  },
+  {
+    "code": "LX",
+    "name": "SWISS",
+    "domain": "swiss.com"
+  },
+  {
+    "code": "TP",
+    "name": "TAP Air Portugal",
+    "domain": "flytap.com"
+  },
+  {
+    "code": "TK",
+    "name": "Turkish Airlines",
+    "domain": "turkishairlines.com"
+  },
+  {
+    "code": "UA",
+    "name": "United",
+    "domain": "united.com",
+    "policyUrl": "https://www.united.com/en/us/fly/baggage.html"
+  },
+  {
+    "code": "VS",
+    "name": "Virgin Atlantic",
+    "domain": "virginatlantic.com"
+  },
+  {
+    "code": "Y4",
+    "name": "Volaris",
+    "domain": "volaris.com"
+  },
+  {
+    "code": "WS",
+    "name": "WestJet",
+    "domain": "westjet.com"
+  },
+  {
+    "code": "W6",
+    "name": "Wizz Air",
+    "domain": "wizzair.com"
+  }
+]

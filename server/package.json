@@ -1,0 +1,23 @@
+{
+  "name": "forget-nothing-airline-policies",
+  "private": true,
+  "type": "module",
+  "description": "Keeps airline bag policies current for Forget Nothing Pro: a weekly AI check of each airline's own page, and a one-time pull for a new airline.",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test lib/*.test.ts"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
+    "@vercel/blob": "^2.9.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}

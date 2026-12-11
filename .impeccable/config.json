@@ -1,0 +1,23 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          "docs/support.html"
+        ],
+        "createdAt": "2026-12-10T20:27:35.101Z",
+        "reason": "Agent: false positive. The detector pairs colors from the page's light and dark themes; measured in a browser, every text element is at least 5.0:1 in light mode and 7.3:1 in dark mode."
+      },
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-10T20:28:33.452Z",
+        "reason": "Agent: brand typeface. The shipped app bundles Inter (project.yml UIAppFonts, Theme.swift), and the support and privacy pages use it to match the app."
+      }
+    ]
+  }
+}
