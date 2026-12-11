@@ -100,6 +100,10 @@ final class Entitlements {
                 hasPro = true
             }
         }
+        #if DEBUG
+        // Launch with `-demoPro` to try Pro features in the simulator without a purchase.
+        if CommandLine.arguments.contains("-demoPro") { hasPro = true }
+        #endif
         isPro = hasPro
     }
 }

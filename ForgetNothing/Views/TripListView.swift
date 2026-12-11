@@ -125,6 +125,7 @@ struct TripListView: View {
         context.insert(copy)
         copy.addDestinations(from: trip)
         copy.addItems(copyingFrom: trip)
+        copy.copyBags(from: trip)
     }
 
     private func delete(_ trip: Trip) {

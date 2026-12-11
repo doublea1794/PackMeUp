@@ -1,7 +1,8 @@
 # Forget Nothing Pro: plan
 
 Status (December 2026): saved trip types shipped in build 5 as the first Pro feature (free users keep one).
-Trip destinations and bags (phase 2) are built; weather and smart suggestions are next.
+Trip destinations, bags (phase 2), destination weather and the first airline bag check are built;
+smart suggestions are next.
 Everything else below is planned.
 The StoreKit groundwork is `Services/Entitlements.swift`, `ForgetNothing.storekit`, and
 `Views/ProPaywallView.swift`. The paywall opens from the "Pro" pill on the Trips screen.
@@ -18,13 +19,15 @@ Pro adds new capabilities on top.
 | Start a trip from a past trip (duplicate) | ✓ | ✓ |
 | **Saved trip types**: save any trip as a reusable custom template, edit and reorder them | 1 saved type | Unlimited |
 | **Destinations**: one or more places on a trip, picked from Apple Maps search | ✓ | ✓ |
-| **Bags**: save your luggage once (size, empty weight), put items into bags on a trip | ✓ | ✓ |
+| **Bags**: a Bags switch on each trip, with how many backpacks, small and large suitcases and other bags, plus bags the user names (golf clubs, a stroller) | ✓ | ✓ |
+| **Getting there**: by air, by land or by sea; only flying trips show the airline | ✓ | ✓ |
 | **Destination weather**: forecast glance on the trip (high/low, rain chance) | ✓ | ✓ |
+| **Clothing suggestions** from the weather, picked one by one or all at once | ✓ | ✓ |
 | **Carry-on rules check**: flags power banks in checked bags, liquids over the carry-on limit, and similar | ✓ | ✓ |
 | **Repack to go home**: a second pass over everything you brought before you leave | ✓ | ✓ |
 | **Smart suggestions**: AI items and quantities from the forecast, destination, activities, trip length, and trip type ("rain jacket: 70% rain Thu–Fri") | – | ✓ |
 | **Destination essentials**: plug adapter type, voltage, passport validity reminder | – | ✓ |
-| **Bag weights and airline check**: estimated item weights, each bag's total, and your airline's allowance and fees for your fare | – | ✓ |
+| **Airline bag check**: pick your airline and see which of your bags will likely cost extra (built); later item weights and fee amounts | – | ✓ |
 | **Email import**: create a trip (name, dates, destination, flights) from a booking confirmation | – | ✓ |
 | **What I didn't use**: after-trip review that improves your lists and suggestions | – | ✓ |
 | **Forecast change alerts**: "Rain now expected Thursday. Add an umbrella?" | – | ✓ |
@@ -101,13 +104,20 @@ unique attributes, so CloudKit can be turned on later for shared trips (3m) with
   order) with the airline check (3h). That is a new model, so a lightweight migration.
 
 ### 3c. Bags (phase 2, built) and item weights (Pro, phase 3)
-- `Bag` model for the user's own luggage: name, kind (personal item, carry-on, checked, other),
-  outer size (stored in cm, shown in cm or inches by region), empty weight (stored in grams,
-  shown in kg or lb), order. Managed in Account > Bags, set up once and shared by every trip.
-- `PackingItem.bag` (nil = not in a bag yet). Each trip has a By category / By bag toggle. By bag
-  lists each bag's items with "Add items" (a multi-select sheet) and "Share list", so "what was
-  in my checked bag" is one tap if a bag gets lost. The item editor also has a Bag picker.
-  Deleting a bag keeps its items on their trips, in no bag; copying a trip keeps each item's bag.
+- Simplified in December 2026: the Account bag library, putting items into bags, and the trip's
+  By category / By bag switch were removed as too much. Trips are always grouped by category.
+- New trip has a Bags switch. On, it shows a count for each kind (Backpack, Small suitcase,
+  Large suitcase, Other), starting from one small suitcase, and "Add your own bag" for named
+  bags such as golf clubs or a stroller. Stored on `Trip` (`bringsBags`, four counts whose
+  names still say personal item / carry-on / checked / oversize, and `customBagsData` as JSON,
+  all read through `bagPlan`). The trip shows a Bags card under its progress, and its menu has
+  Add bags / Edit bags. Duplicating a trip keeps its bags, airline and way of getting there.
+- The airline check treats a backpack as a personal item, a small suitcase as a carry-on and a
+  large suitcase as a checked bag; Other is always extra, and named bags are left out of it
+  with a line saying to check them with the airline.
+- New trip and Edit bags ask "How will you get there?" (By air / By land / By sea, stored as
+  `Trip.travelModeRaw`). The airline row and check show only for air, or when it was never
+  picked (trips from before the choice).
 - Weights (Pro): an `ItemWeight` lookup keyed by the lowercased item name (grams, and whether
   the user set it or it was estimated), so every list with "Hiking boots" shares one value.
   The user's own value always wins.
@@ -116,16 +126,41 @@ unique attributes, so CloudKit can be turned on later for shared trips (3m) with
 - Each bag shows its estimated total ("≈ 21 of 23 kg") against the airline limit (3h) or,
   with no flight, against the bag's own kind (a typical 7–10 kg carry-on, 23 kg checked).
 
-### 3d. Destination weather (WeatherKit)
-- Uses each destination's coordinates (3b) and the trip dates.
-- `WeatherService.shared.weather(for:including: .daily)` returns a 10-day daily forecast.
-  For trips further out, query the same dates in past years (WeatherKit returns historical
-  daily data) and show it as "typically".
-- Setup: enable the WeatherKit capability and the App Service on the App ID in the developer
-  portal. The membership includes 500,000 calls/month. Cache one forecast per destination per
-  few hours in SwiftData.
-- **Required attribution**: show the Apple Weather mark and a link to the legal attribution
-  page wherever weather data appears (`WeatherService.shared.attribution`).
+### 3d. Destination weather (WeatherKit, built)
+- A weather card on the trip, under the progress header, for each destination picked from
+  search (3b). Name-only destinations get no weather. With no dates, the card asks for them;
+  once the trip is over, it goes away.
+- Within the 10-day forecast: a tile per trip day with the high, low and rain chance (shown
+  from 20%), and a note when later days aren't in range yet. Trip days are the dates as
+  picked, counted in the destination's time zone, so "today" is today there. At most the
+  first 14 days.
+- Further out: "Typical for Dec 21": average highs and lows and how often it rains, from the
+  same dates a week either side in the last two years (WeatherKit's historical daily data,
+  which works on iOS 17), plus the date the forecast starts.
+- `WeatherStore` (an actor) loads each destination at once and caches to a file in Caches:
+  forecasts for 3 hours, past years for 30 days, shared between trips within about a
+  kilometre. It's kept out of SwiftData so it never syncs. `-demoData` swaps in made-up
+  weather for screenshots, with no network.
+- Units follow the region (°F in the US). Symbols use the app's colors rather than
+  multicolor, whose white clouds vanish on light cards.
+- **Required attribution**: the Apple Weather mark (light or dark) and a "Data sources" link
+  to the legal page (`WeatherService.shared.attribution`) under the weather. If the mark
+  can't load, the card shows the Apple logo and "Weather" instead.
+- **Setup (done December 11, 2026)**: WeatherKit is on for the App ID
+  (com.mrcw3m4auz.packmeup) under both Capabilities and App Services. Without App Services,
+  WeatherKit answers 401 and the card says "Couldn't load the weather." The membership
+  includes 500,000 calls a month.
+- WeatherKit turns down a daily request longer than 10 days (HTTP 400), so
+  `AppleWeatherFetcher` splits longer spans, such as the 15-day past-year windows.
+- **Suggest clothes** (free): a button on the weather card opens a list of clothes for the
+  trip's weather (`ClothingSuggestionsSheet`). Nothing is added until the user ticks items and
+  taps Add; Select all takes everything. Items already on the list are left out.
+- Suggestions come from Apple's on-device model (Foundation Models, iOS 26 with Apple
+  Intelligence on), so nothing leaves the phone and there's no AI cost. The model gets the
+  weather in °C with words for how it feels, since it misreads bare °F numbers. Its answer is
+  checked against the weather: sun gear is dropped below 22°C highs, rain or snow gear when
+  none is expected, and rain reasons use the real chance. Without the model, after 15
+  seconds, or on an error, `ClothingRules` builds the list from temperature and rain rules.
 
 ### 3e. Smart suggestions (LLM)
 Input: destinations, dates, daily forecast summary, trip type, activities, laundry yes/no, the
@@ -182,6 +217,26 @@ Where it runs, in order of preference:
 - Visas and entry rules: don't automate them. Link to the user's government travel advice page.
 
 ### 3h. Airline allowance and fee estimate (Pro)
+- **Built:** Pro only. Edit bags has an Airline row and the trip's Bags card shows the check.
+  Free users see no airline controls at all (only their bag counts) and the app never fetches
+  policies for them; the paywall lists "Airline bag check" so they can find it.
+  The picker lists every airline in `server/data/airlines.json` (45, searchable), bundled into
+  the app. The check says per kind "Included" or "Expect a fee" (oversize is always extra), a
+  headline ("You'll likely pay for 1 bag"), the fare it assumed, when the airline's page was
+  last read, and a link to that page. It shows no fee amounts.
+- **Live policies (built, not deployed):** `server/` is a Vercel project that reads each
+  airline's own baggage page with Claude and keeps the included counts (server/README.md).
+  - New airline: the first time anyone picks an airline the server doesn't have, the app asks
+    for it; the server reads the page once (about 1 AI call) and adds it to the weekly check.
+  - Weekly check: a daily cron reads the pages whose last check is a week old. It downloads the
+    page itself first and skips the AI when the text hasn't changed. Failures keep the last
+    good policy and wait a day.
+  - Limits: only airlines on the list are accepted, 20 new pulls a day across all users, a
+    5-minute lock per airline and a 1-day wait after a failure.
+  - The app fetches the list at most once a day, keeps it in Caches, and falls back to 8
+    hand-kept US airlines (`AirlineBagPolicy.bundled`) offline or before the server is set.
+  - Only an airline code is sent. No user data. The API key lives only on the server.
+- Next sources for the same check: integrations (flights from email import, 3i).
 - Inputs: the trip's flights (airline, domestic or international, fare type such as basic
   economy or standard), the bags in use (kind, size, estimated weight from 3c), and a "my
   checked bags are free" toggle for elite status or airline credit cards.
@@ -190,9 +245,11 @@ Where it runs, in order of preference:
   fees for the 1st and 2nd checked bag (domestic and international), overweight fee, the date
   it was checked, and the source URL. Host it as a static file next to `support.html` so it can
   change without an app release, and bundle a copy as the offline fallback.
-- **Never let the AI produce fees or limits.** It will make numbers up, and a wrong number
-  costs the user money. The AI only estimates item weights; every limit and fee comes from the
-  rules file.
+- **Never let the AI produce fees or limits from memory.** It will make numbers up, and a
+  wrong number costs the user money. The AI may only read numbers off the airline's own page:
+  it must return a sentence copied from that page, which the server finds on the page before
+  accepting the answer, and a source on the airline's own domain. Anything else is rejected
+  and the last good policy stays. Item weights are the only numbers the AI estimates.
 - Output per bag: fits, over size, or over weight, with the estimated fee. Always show
   "Estimate. Checked on Dec 3, 2026" and a link to the airline's own page.
 - Maintenance: fees change several times a year. Re-check the file monthly (a scheduled task
@@ -297,7 +354,7 @@ Privacy nutrition label changes (today the app is presumably "Data Not Collected
   to the user if you send no identifiers. On-device Foundation Models adds nothing.
 - Destination search and WeatherKit: what the user types and the destination's coordinates
   go to Apple to search and get a forecast. Apple's guidance treats this as app functionality.
-  Mention it in the privacy policy.
+  The privacy policy covers both (December 10, 2026, in the app and docs/privacy-policy.html).
 - The airline rules file is a plain download that sends no user data.
 - Passport expiry date: on device only, nothing to declare.
 - Email import via Share Extension parsed on device: nothing to declare. A forwarding
@@ -313,9 +370,11 @@ Privacy nutrition label changes (today the app is presumably "Data Not Collected
 1. **Saved trip types (shipped in build 5).** Free limit of one saved type. Still to do: create
    the subscription group and products in App Store Connect and write the privacy policy. Keep
    the paywall in TestFlight: saved types alone are too thin for a subscription.
-2. **Destinations and bags (built).** Destinations on trips, the user's bags in Account, and a
-   By bag view on each trip for putting items into bags and sharing a bag's list. Free, no server.
-3. **Weather and smart suggestions.** WeatherKit forecast (free, with attribution), then AI
+2. **Destinations and bags (built).** Destinations on trips, and a bag count per trip set in
+   New trip. Free, no server. The Pro airline picker and included-bags check are built too, with
+   live policies read weekly from each airline's page (3h); the server still needs deploying.
+3. **Weather (built) and smart suggestions.** WeatherKit forecast and typical weather (free,
+   with attribution; WeatherKit is on for the App ID), then AI
    suggestions with activities and quantities: on-device Foundation Models first, rule-based
    fallback, then the server fallback with JWS verification and rate limits. Item weight
    estimates use the same AI. **Public Pro launch** here, with the 1-week trials and the Small

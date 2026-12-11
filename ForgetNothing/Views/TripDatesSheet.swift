@@ -1,12 +1,16 @@
 import SwiftUI
 
-/// Date rows for a trip form: the two toggles first, then the date pickers stacked together
-/// (one date, or start above end for a multi-day trip).
+/// Date rows for a trip form: the two toggles first, then the dates. One day uses a compact
+/// picker. A multi-day trip shows Start and End with one calendar under them: picking the start
+/// moves straight on to the end, so the next day tapped is the last day.
 struct TripDateFields: View {
     @Binding var hasDate: Bool
     @Binding var start: Date
     @Binding var isMultiDay: Bool
     @Binding var end: Date
+
+    enum RangeEnd { case start, end }
+    @State private var editing = RangeEnd.start
 
     var body: some View {
         Toggle("Add dates", isOn: $hasDate.animation())
@@ -14,11 +18,61 @@ struct TripDateFields: View {
         if hasDate {
             Toggle("Multi-day trip", isOn: $isMultiDay.animation())
                 .tint(Theme.accent)
-            DatePicker(isMultiDay ? "Start" : "Date", selection: $start, displayedComponents: .date)
+                .onChange(of: isMultiDay) { _, isOn in if isOn { editing = .start } }
             if isMultiDay {
-                DatePicker("End", selection: $end, in: start..., displayedComponents: .date)
+                rangeRow(.start)
+                rangeRow(.end)
+                DatePicker(editing == .start ? "Start" : "End", selection: calendarSelection,
+                           in: editing == .start ? Date.distantPast...Date.distantFuture : start...Date.distantFuture,
+                           displayedComponents: .date)
+                    .datePickerStyle(.graphical)
+                    .labelsHidden()
+            } else {
+                DatePicker("Date", selection: $start, displayedComponents: .date)
             }
         }
+    }
+
+    /// The calendar picks whichever end is highlighted. Picking the start moves on to the end.
+    private var calendarSelection: Binding<Date> {
+        Binding {
+            editing == .start ? start : end
+        } set: { picked in
+            switch editing {
+            case .start:
+                start = picked
+                withAnimation(.easeOut(duration: 0.15)) { editing = .end }
+            case .end:
+                end = picked
+            }
+        }
+    }
+
+    private func rangeRow(_ which: RangeEnd) -> some View {
+        let isEditing = editing == which
+        let date = which == .start ? start : end
+        return Button {
+            withAnimation(.easeOut(duration: 0.15)) { editing = which }
+        } label: {
+            HStack {
+                Text(which == .start ? "Start" : "End")
+                    .font(.appBody)
+                    .foregroundStyle(Theme.textPrimary)
+                Spacer()
+                Text(date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().year()))
+                    .font(.appBody)
+                    .foregroundStyle(isEditing ? Theme.accentText : Theme.textPrimary)
+                    .padding(.horizontal, Space.s + 2)
+                    .padding(.vertical, 6)
+                    .background(isEditing ? Theme.accentSoft : Theme.surfaceMuted,
+                                in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isEditing ? .isSelected : [])
+        .accessibilityHint(which == .start ? "Pick the first day on the calendar" : "Pick the last day on the calendar")
     }
 
     /// Keeps the end date after the start whenever the start moves past it.

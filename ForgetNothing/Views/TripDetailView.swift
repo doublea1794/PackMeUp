@@ -16,10 +16,7 @@ struct TripDetailView: View {
     @State private var showingAddItem = false
     @State private var showingDates = false
     @State private var showingDestinations = false
-    @AppStorage("tripGrouping") private var grouping: TripGrouping = .category
-    @Query(sort: \Bag.order) private var bags: [Bag]
-    @State private var packingBag: Bag?
-    @State private var addingBag = false
+    @State private var showingBags = false
     @State private var essentialsMessage: String?
     @Query(sort: \EssentialItem.createdAt) private var essentials: [EssentialItem]
     @State private var lastCategory = ItemCategory.clothes.rawValue
@@ -49,6 +46,20 @@ struct TripDetailView: View {
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
 
+                if trip.showsWeather() {
+                    TripWeatherCard(trip: trip) { showingDates = true }
+                        .listRowInsets(EdgeInsets(top: Space.s, leading: 0, bottom: Space.s, trailing: 0))
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                }
+
+                if trip.bringsBags {
+                    TripBagsCard(trip: trip, isPro: entitlements.isPro, onEdit: { showingBags = true })
+                        .listRowInsets(EdgeInsets(top: Space.s, leading: 0, bottom: Space.s, trailing: 0))
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                }
+
                 if trip.items.isEmpty {
                     Text("Tap + below to start your list.")
                         .font(.appSubhead)
@@ -58,21 +69,7 @@ struct TripDetailView: View {
                         .listRowBackground(Color.clear)
                 }
 
-                if !trip.items.isEmpty {
-                    Picker("Group by", selection: $grouping.animation(reduceMotion ? nil : .snappy)) {
-                        Text("By category").tag(TripGrouping.category)
-                        Text("By bag").tag(TripGrouping.bag)
-                    }
-                    .pickerStyle(.segmented)
-                    .listRowInsets(EdgeInsets(top: Space.xs, leading: 0, bottom: Space.xs, trailing: 0))
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
-
-                    switch grouping {
-                    case .category: categorySections
-                    case .bag: bagSections
-                    }
-                }
+                categorySections
             }
             .listStyle(.insetGrouped)
             .listSectionSpacing(Space.l)
@@ -111,11 +108,8 @@ struct TripDetailView: View {
         .sheet(isPresented: $showingDestinations) {
             TripDestinationsSheet(trip: trip)
         }
-        .sheet(item: $packingBag) { bag in
-            BagPackingSheet(trip: trip, bag: bag)
-        }
-        .sheet(isPresented: $addingBag) {
-            BagEditorSheet(bag: nil)
+        .sheet(isPresented: $showingBags) {
+            TripBagsSheet(trip: trip)
         }
         .alert(essentialsMessage ?? "", isPresented: Binding(get: { essentialsMessage != nil },
                                                              set: { if !$0 { essentialsMessage = nil } })) {
@@ -155,6 +149,9 @@ struct TripDetailView: View {
                 Label(trip.destinations.isEmpty ? "Add destination" : "Edit destinations",
                       systemImage: "mappin.and.ellipse")
             }
+            Button { showingBags = true } label: {
+                Label(trip.bringsBags ? "Edit bags" : "Add bags", systemImage: BagKind.carryOn.symbol)
+            }
             Button(action: addEssentials) { Label("Add essentials", systemImage: "star") }
                 .disabled(essentials.isEmpty)
             Button { renaming = true } label: { Label("Rename", systemImage: "pencil") }
@@ -189,49 +186,6 @@ struct TripDetailView: View {
             }
         }
     }
-
-    /// Each of the user's bags in their order, with an Add items row, then whatever is in no bag.
-    @ViewBuilder
-    private var bagSections: some View {
-        if bags.isEmpty {
-            NoBagsCard { addingBag = true }
-        } else {
-            ForEach(bags) { bag in
-                let key = "bag-\(bag.uuid.uuidString)"
-                let contents = trip.items(inBag: bag)
-                Section {
-                    if !collapsed.contains(key) {
-                        ForEach(contents) { item in itemRow(item) }
-                        AddToBagRow(bagName: bag.displayName,
-                                    shareText: contents.isEmpty ? nil : trip.contentsText(of: bag)) {
-                            packingBag = bag
-                        }
-                    }
-                } header: {
-                    BagSectionHeader(title: bag.displayName, symbol: bag.kind.symbol, items: contents,
-                                     isCollapsed: collapsed.contains(key)) {
-                        toggleCollapsed(key)
-                    }
-                }
-            }
-
-            let loose = trip.items(inBag: nil)
-            if !loose.isEmpty {
-                Section {
-                    if !collapsed.contains(Self.looseKey) {
-                        ForEach(loose) { item in itemRow(item) }
-                    }
-                } header: {
-                    BagSectionHeader(title: "Not in a bag", symbol: "tray", items: loose,
-                                     isCollapsed: collapsed.contains(Self.looseKey)) {
-                        toggleCollapsed(Self.looseKey)
-                    }
-                }
-            }
-        }
-    }
-
-    private static let looseKey = "bag-none"
 
     private func itemRow(_ item: PackingItem) -> some View {
         ItemRow(item: item, onToggle: { toggle(item) }, onEdit: { editingItem = item })

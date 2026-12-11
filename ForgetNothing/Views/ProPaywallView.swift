@@ -12,6 +12,8 @@ struct ProPaywallView: View {
     private let features: [(symbol: String, title: String, detail: String)] = [
         ("square.stack", "Unlimited saved trip types",
          "Turn any trip into a reusable list of your own. The free version keeps one."),
+        ("airplane", "Airline bag check",
+         "Pick your airline and see which of your bags will cost extra."),
     ]
 
     var body: some View {

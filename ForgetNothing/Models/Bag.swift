@@ -1,84 +1,30 @@
 import Foundation
-import SwiftData
 
-/// One of the user's own bags: a backpack, a carry-on suitcase, a checked bag. Set up once in
-/// Account; then a trip's items can be put into bags, to see what's in each one.
-///
-/// Every property has a default, so CloudKit sync can be turned on later.
-@Model
-final class Bag {
-    var uuid: UUID = UUID()
-    var name: String = ""
-    var kindRaw: String = BagKind.carryOn.rawValue
-    /// Outer size in centimeters (handles and wheels included), stored metric whatever the region.
-    var lengthCm: Double?
-    var widthCm: Double?
-    var depthCm: Double?
-    var emptyWeightGrams: Int?
-    /// Position in the user's list of bags, and in a trip's bag view.
-    var order: Int = 0
-    var createdAt: Date = Date()
-
-    /// Trip items in this bag, on every trip. Deleting the bag leaves them on their lists, in no bag.
-    @Relationship(deleteRule: .nullify, inverse: \PackingItem.bag)
-    var items: [PackingItem] = []
-
-    init(name: String, kind: BagKind, order: Int = 0) {
-        self.name = name
-        self.kindRaw = kind.rawValue
-        self.order = order
-    }
-
-    var kind: BagKind {
-        get { BagKind(rawValue: kindRaw) ?? .other }
-        set { kindRaw = newValue.rawValue }
-    }
-
-    /// The bag's name, or its kind when it has none ("Carry-on").
-    var displayName: String {
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? kind.title : trimmed
-    }
-
-    /// "55 × 40 × 23 cm", once all three sides are set.
-    func sizeText(metric: Bool = LuggageUnits.usesMetric) -> String? {
-        guard let lengthCm, let widthCm, let depthCm else { return nil }
-        let sides = [lengthCm, widthCm, depthCm].map {
-            LuggageUnits.number(LuggageUnits.displayLength(cm: $0, metric: metric))
-        }
-        return sides.joined(separator: " × ") + " " + LuggageUnits.lengthSymbol(metric: metric)
-    }
-
-    /// "2.3 kg" or "5.1 lb".
-    func weightText(metric: Bool = LuggageUnits.usesMetric) -> String? {
-        guard let emptyWeightGrams else { return nil }
-        let value = LuggageUnits.displayWeight(grams: emptyWeightGrams, metric: metric)
-        return LuggageUnits.number(value) + " " + LuggageUnits.weightSymbol(metric: metric)
-    }
-
-    /// "Carry-on · 55 × 40 × 23 cm · 2.3 kg": the kind, unless the name already says it, then
-    /// whichever measurements are set. Empty for a bag named after its kind with no measurements.
-    func summary(metric: Bool = LuggageUnits.usesMetric) -> String {
-        let namedAfterKind = displayName.compare(kind.title, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
-        return [namedAfterKind ? nil : kind.title, sizeText(metric: metric), weightText(metric: metric)]
-            .compactMap { $0 }
-            .joined(separator: " · ")
-    }
-}
-
-/// What kind of bag it is, which is what airlines care about.
-enum BagKind: String, CaseIterable, Identifiable {
-    case personalItem, carryOn, checked, other
+/// The kinds of bag a trip can bring. Raw values are stored on trips, so they keep their
+/// original airline names even though the app now calls them by what they are.
+enum BagKind: String, CaseIterable, Identifiable, Codable, Sendable {
+    case personalItem, carryOn, checked, oversize
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
-        case .personalItem: "Personal item"
-        case .carryOn: "Carry-on"
-        case .checked: "Checked bag"
-        case .other: "Other bag"
+        case .personalItem: "Backpack"
+        case .carryOn: "Small suitcase"
+        case .checked: "Large suitcase"
+        case .oversize: "Other"
         }
+    }
+
+    /// "2 small suitcases", "1 backpack".
+    func countText(_ count: Int) -> String {
+        let noun: String = switch self {
+        case .personalItem: count == 1 ? "backpack" : "backpacks"
+        case .carryOn: count == 1 ? "small suitcase" : "small suitcases"
+        case .checked: count == 1 ? "large suitcase" : "large suitcases"
+        case .oversize: count == 1 ? "other bag" : "other bags"
+        }
+        return "\(count) \(noun)"
     }
 
     var symbol: String {
@@ -86,88 +32,129 @@ enum BagKind: String, CaseIterable, Identifiable {
         case .personalItem: "backpack"
         case .carryOn: "suitcase.rolling"
         case .checked: "suitcase.cart"
-        case .other: "bag"
-        }
-    }
-
-    /// What it means, under its name in the kind picker.
-    var detail: String {
-        switch self {
-        case .personalItem: "Fits under the seat: a backpack, handbag or laptop bag"
-        case .carryOn: "Goes in the overhead bin"
-        case .checked: "Goes in the hold"
-        case .other: "Anything else, like a cooler or a tote for a road trip"
+        case .oversize: "shippingbox"
         }
     }
 }
 
-/// Bag sizes and weights are stored metric and shown in the units the region uses for luggage:
-/// inches and pounds in the US, centimeters and kilograms elsewhere.
-enum LuggageUnits {
-    static var usesMetric: Bool { Locale.current.measurementSystem != .us }
+/// A bag the user named themselves, such as golf clubs or a stroller.
+struct CustomBag: Identifiable, Equatable, Codable, Sendable {
+    var id = UUID()
+    var name: String
+    var count = 1
 
-    static func lengthSymbol(metric: Bool = usesMetric) -> String { metric ? "cm" : "in" }
-    static func weightSymbol(metric: Bool = usesMetric) -> String { metric ? "kg" : "lb" }
+    static let symbol = "tag"
 
-    static func displayLength(cm: Double, metric: Bool = usesMetric) -> Double {
-        metric ? cm : cm / 2.54
+    /// "Golf clubs", or "Stroller ×2".
+    var summaryText: String { count == 1 ? name : "\(name) ×\(count)" }
+}
+
+/// How many of each kind of bag a trip brings, plus any bags the user named.
+struct BagPlan: Equatable, Sendable {
+    var personalItem = 0
+    var carryOn = 0
+    var checked = 0
+    var oversize = 0
+    var custom: [CustomBag] = []
+
+    static let maxPerKind = 9
+    static let maxNameLength = 40
+    /// What turning bags on starts with: one small suitcase.
+    static let starter = BagPlan(carryOn: 1)
+
+    subscript(kind: BagKind) -> Int {
+        get {
+            switch kind {
+            case .personalItem: personalItem
+            case .carryOn: carryOn
+            case .checked: checked
+            case .oversize: oversize
+            }
+        }
+        set {
+            let clamped = min(max(newValue, 0), Self.maxPerKind)
+            switch kind {
+            case .personalItem: personalItem = clamped
+            case .carryOn: carryOn = clamped
+            case .checked: checked = clamped
+            case .oversize: oversize = clamped
+            }
+        }
     }
 
-    static func centimeters(fromDisplay value: Double, metric: Bool = usesMetric) -> Double {
-        metric ? value : value * 2.54
+    var total: Int {
+        BagKind.allCases.reduce(0) { $0 + self[$1] } + custom.reduce(0) { $0 + $1.count }
+    }
+    var isEmpty: Bool { total == 0 }
+
+    /// Adds a named bag. Blank names are ignored; the name is trimmed and capped.
+    mutating func addCustom(named name: String) {
+        let trimmed = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(Self.maxNameLength))
+        guard !trimmed.isEmpty else { return }
+        custom.append(CustomBag(name: trimmed))
     }
 
-    static func displayWeight(grams: Int, metric: Bool = usesMetric) -> Double {
-        metric ? Double(grams) / 1000 : Double(grams) / 453.59237
+    /// Named bags with a count of zero are dropped, as when saving.
+    var withoutEmptyCustomBags: BagPlan {
+        var plan = self
+        plan.custom.removeAll { $0.count <= 0 }
+        return plan
     }
 
-    static func grams(fromDisplay value: Double, metric: Bool = usesMetric) -> Int {
-        Int((metric ? value * 1000 : value * 453.59237).rounded())
-    }
+    /// "1 backpack · 2 small suitcases · Golf clubs", or nil for no bags.
+    var summary: String? { summary(keepingPartsTogether: false) }
 
-    /// At most one decimal place, in the user's number format ("23", "2.3").
-    static func number(_ value: Double) -> String {
-        value.formatted(.number.precision(.fractionLength(0...1)))
-    }
-
-    /// Reads a typed number in the user's format ("2,3" in Europe). Nil when empty, unreadable or not above zero.
-    static func parse(_ text: String) -> Double? {
-        let trimmed = text.trimmingCharacters(in: .whitespaces)
-        guard !trimmed.isEmpty, let value = try? Double(trimmed, format: .number), value > 0 else { return nil }
-        return value
+    /// The summary, optionally with each part's spaces non-breaking so a line wraps only between
+    /// bags, never inside "1 large suitcase".
+    func summary(keepingPartsTogether: Bool) -> String? {
+        let texts = BagKind.allCases.filter { self[$0] > 0 }.map { $0.countText(self[$0]) }
+            + custom.filter { $0.count > 0 }.map(\.summaryText)
+        let parts = texts.map { keepingPartsTogether ? $0.replacingOccurrences(of: " ", with: "\u{00A0}") : $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 }
 
 // MARK: - Trips and bags
 
 extension Trip {
-    /// The trip's items in a bag, or for nil, in no bag: unpacked first, then oldest first.
-    func items(inBag bag: Bag?) -> [PackingItem] {
-        items.filter { $0.bag === bag }.sorted(by: PackingItem.checklistOrder)
-    }
-
-    /// Puts items into a bag, taking them out of whichever bag they were in. Nil takes them out of any bag.
-    func move(_ moving: [PackingItem], to bag: Bag?) {
-        for item in moving where item.trip === self { item.bag = bag }
-    }
-
-    /// The bag's contents as plain text, for sharing (say, with an airline if the bag goes missing).
-    ///
-    ///     Carry-on · Lisbon weekend
-    ///     • Passport
-    ///     • T-shirt ×3
-    func contentsText(of bag: Bag) -> String {
-        let lines = items.filter { $0.bag === bag }
-            .sorted { $0.createdAt < $1.createdAt }
-            .map { "• \($0.name)" + ($0.quantity > 1 ? " ×\($0.quantity)" : "") }
-        return (["\(bag.displayName) · \(name)"] + lines).joined(separator: "\n")
-    }
-
-    /// Copies another trip's items in their order, keeping the bag each one is in (everything unpacked).
-    func addItems(copyingFrom other: Trip) {
-        for item in other.items.sorted(by: { $0.createdAt < $1.createdAt }) {
-            let copy = addItem(item.name, categoryKey: item.categoryRaw, quantity: item.quantity)
-            copy.bag = item.bag
+    /// The trip's bags. Setting an empty plan turns bags off.
+    var bagPlan: BagPlan {
+        get {
+            BagPlan(personalItem: personalItemCount, carryOn: carryOnCount,
+                    checked: checkedBagCount, oversize: oversizeBagCount, custom: customBags)
         }
+        set {
+            personalItemCount = newValue.personalItem
+            carryOnCount = newValue.carryOn
+            checkedBagCount = newValue.checked
+            oversizeBagCount = newValue.oversize
+            customBags = newValue.custom
+            if newValue.isEmpty { bringsBags = false }
+        }
+    }
+
+    /// The bags the user named, stored as JSON on the trip.
+    var customBags: [CustomBag] {
+        get {
+            guard let customBagsData else { return [] }
+            return (try? JSONDecoder().decode([CustomBag].self, from: customBagsData)) ?? []
+        }
+        set {
+            customBagsData = newValue.isEmpty ? nil : try? JSONEncoder().encode(newValue)
+        }
+    }
+
+    /// The airline the trip flies (Pro). Its policy comes from `BagPolicyStore`.
+    var airline: Airline? {
+        get { airlineCode.flatMap(Airline.named) }
+        set { airlineCode = newValue?.code }
+    }
+
+    /// Takes another trip's bags, airline and way of getting there, as duplicating a trip does.
+    func copyBags(from other: Trip) {
+        bringsBags = other.bringsBags
+        bagPlan = other.bagPlan
+        airlineCode = other.airlineCode
+        travelMode = other.travelMode
     }
 }

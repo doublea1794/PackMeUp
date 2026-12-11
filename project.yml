@@ -7,7 +7,7 @@ settings:
   base:
     SWIFT_VERSION: "5.0"
     MARKETING_VERSION: "1.0"
-    CURRENT_PROJECT_VERSION: "12"
+    CURRENT_PROJECT_VERSION: "13"
 targets:
   ForgetNothing:
     type: application
@@ -17,6 +17,9 @@ targets:
         excludes:
           - "**/._*"   # macOS metadata files created on external drives
           - "ForgetNothing.storekit"
+      # The airline list, shared with the server (server/README.md).
+      - path: server/data/airlines.json
+        buildPhase: resources
       # Test-only StoreKit config: in the project for the scheme, not copied into the app.
       - path: ForgetNothing/ForgetNothing.storekit
         buildPhase: none
@@ -35,6 +38,12 @@ targets:
         TARGETED_DEVICE_FAMILY: "1,2"
         GENERATE_INFOPLIST_FILE: YES
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    # WeatherKit (trip weather) also needs WeatherKit turned on for the App ID in the developer
+    # portal, under both Capabilities and App Services.
+    entitlements:
+      path: ForgetNothing/ForgetNothing.entitlements
+      properties:
+        com.apple.developer.weatherkit: true
     info:
       path: ForgetNothing/Info.plist
       properties:
@@ -43,6 +52,9 @@ targets:
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         UIUserInterfaceStyle: Light   # light only for now; dark palette stays in Theme for later
         ITSAppUsesNonExemptEncryption: false
+        # The airline bag policy server (server/), such as https://<project>.vercel.app/api/airline-policy.
+        # Empty: the Pro bag check uses only the bundled policies.
+        AirlinePolicyEndpoint: ""
         UILaunchScreen: {}
         UIAppFonts:
           - Inter_400Regular.ttf

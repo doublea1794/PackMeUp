@@ -6,7 +6,7 @@ struct PrivacyPolicyView: View {
     @Environment(\.dismiss) private var dismiss
 
     static let contactEmail = "austinarnold1794@yahoo.com"
-    static let lastUpdated = "November 20, 2026"
+    static let lastUpdated = "December 10, 2026"
 
     private struct Section: Identifiable {
         let title: String
@@ -16,11 +16,16 @@ struct PrivacyPolicyView: View {
 
     private let sections: [Section] = [
         Section(title: "What stays on your device", body: [
-            "Forget Nothing saves your trip names and dates, packing list items and whether they're packed, your Essentials list, and \"pack by\" reminder times.",
+            "Forget Nothing saves your trip names, dates and destinations, packing list items and whether they're packed, your bags, your Essentials list, and \"pack by\" reminder times.",
             "This information is stored only on your iPhone. It isn't sent to us or anyone else, and it isn't synced to iCloud. Deleting Forget Nothing deletes all of it.",
         ]),
         Section(title: "Reminders", body: [
             "Reminders are local notifications scheduled by iOS on your device. No server is involved, and you can turn notifications off at any time in Settings.",
+        ]),
+        Section(title: "Destinations and weather", body: [
+            "When you search for a trip destination, what you type is sent to Apple Maps as you type, to suggest places. When you pick a place, its name and map location are saved with the trip on your iPhone.",
+            "When a trip has a place from search and dates, Forget Nothing asks Apple Weather for the forecast there, or for past years' weather on the same dates while the trip is too far away for a forecast. These requests contain only the place's map location and the dates: not your name, your own location, or anything else about you.",
+            "To skip weather, keep a destination as a name only instead of picking a place from search, or leave the trip's dates off.",
         ]),
         Section(title: "Forget Nothing Pro purchases", body: [
             "Forget Nothing Pro is an optional subscription sold through the App Store. Apple processes the payment and manages the subscription. We don't receive your name, Apple ID, or payment information.",
@@ -52,7 +57,7 @@ struct PrivacyPolicyView: View {
                         Text("The short version")
                             .font(.appHeadline)
                             .foregroundStyle(Theme.accentText)
-                        Text("Forget Nothing doesn't collect, store or share any of your personal data. Your trips and lists stay on your iPhone. There are no accounts, ads, analytics or tracking.")
+                        Text("Forget Nothing doesn't collect, store or share any of your personal data. Your trips and lists stay on your iPhone. Destination search and trip weather ask Apple for places and forecasts, without your name or your own location. There are no accounts, ads, analytics or tracking.")
                             .font(.appBody)
                             .foregroundStyle(Theme.textPrimary)
                     }

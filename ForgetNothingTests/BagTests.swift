@@ -3,7 +3,7 @@ import Foundation
 import SwiftData
 @testable import ForgetNothing
 
-/// The user's bags, putting a trip's items into them, and their sizes and weights.
+/// A trip's bag counts, and the Pro check against an airline's included bags.
 @MainActor
 struct BagTests {
     let container: ModelContainer
@@ -11,185 +11,173 @@ struct BagTests {
 
     init() throws {
         container = try ModelContainer(
-            for: Trip.self, PackingItem.self, TripDestination.self, Bag.self, EssentialItem.self,
+            for: Trip.self, PackingItem.self, TripDestination.self, EssentialItem.self,
             SavedTripType.self, SavedTripTypeItem.self, CustomCategory.self,
             configurations: ModelConfiguration(isStoredInMemoryOnly: true)
         )
     }
 
-    private func trip(_ name: String = "Lisbon weekend", items: [String]) -> Trip {
-        let trip = Trip(name: name)
+    private var delta: AirlineBagPolicy { AirlineBagPolicy.bundled("DL")! }
+    private var spirit: AirlineBagPolicy { AirlineBagPolicy.bundled("NK")! }
+
+    @Test func newTripsHaveNoBags() {
+        let trip = Trip(name: "Lisbon")
         context.insert(trip)
-        for (offset, item) in items.enumerated() {
-            trip.addItem(item, category: .clothes).createdAt = Date(timeIntervalSince1970: Double(offset))
-        }
-        return trip
+        #expect(!trip.bringsBags)
+        #expect(trip.bagPlan.isEmpty)
+        #expect(trip.airline == nil)
     }
 
-    private func bag(_ name: String, _ kind: BagKind = .carryOn, order: Int = 0) -> Bag {
-        let bag = Bag(name: name, kind: kind, order: order)
-        context.insert(bag)
-        return bag
+    @Test func bagPlanRoundTripsThroughTheTrip() {
+        let trip = Trip(name: "Lisbon")
+        context.insert(trip)
+        trip.bringsBags = true
+        trip.bagPlan = BagPlan(personalItem: 1, carryOn: 2, checked: 1, oversize: 1)
+
+        #expect(trip.bagPlan == BagPlan(personalItem: 1, carryOn: 2, checked: 1, oversize: 1))
+        #expect(trip.bagPlan.total == 5)
+        #expect(trip.bringsBags)
     }
 
-    private func item(_ name: String, in trip: Trip) -> PackingItem {
-        trip.items.first { $0.name == name }!
+    @Test func anEmptyPlanTurnsBagsOff() {
+        let trip = Trip(name: "Lisbon")
+        context.insert(trip)
+        trip.bringsBags = true
+        trip.bagPlan = BagPlan()
+        #expect(!trip.bringsBags)
     }
 
-    @Test func itemsGoIntoABagAndTheRestStayInNone() {
-        let trip = trip(items: ["Passport", "Socks", "Charger"])
-        let carryOn = bag("Carry-on")
-        trip.move([item("Passport", in: trip), item("Charger", in: trip)], to: carryOn)
-
-        #expect(trip.items(inBag: carryOn).map(\.name) == ["Passport", "Charger"])
-        #expect(trip.items(inBag: nil).map(\.name) == ["Socks"])
+    @Test func countsStayWithinRange() {
+        var plan = BagPlan()
+        plan[.checked] = 20
+        plan[.carryOn] = -1
+        #expect(plan.checked == BagPlan.maxPerKind)
+        #expect(plan.carryOn == 0)
     }
 
-    @Test func aBagListsUnpackedItemsFirst() {
-        let trip = trip(items: ["Passport", "Socks", "Charger"])
-        let carryOn = bag("Carry-on")
-        trip.move(trip.items, to: carryOn)
-        item("Passport", in: trip).isPacked = true
-
-        #expect(trip.items(inBag: carryOn).map(\.name) == ["Socks", "Charger", "Passport"])
+    @Test func summaryListsKindsInOrderAndPluralizes() {
+        #expect(BagPlan().summary == nil)
+        #expect(BagPlan(personalItem: 1, carryOn: 2).summary == "1 backpack · 2 small suitcases")
+        #expect(BagPlan(checked: 1, oversize: 2).summary == "1 large suitcase · 2 other bags")
+        let named = BagPlan(checked: 1, custom: [CustomBag(name: "Golf clubs"), CustomBag(name: "Stroller", count: 2)])
+        #expect(named.summary == "1 large suitcase · Golf clubs · Stroller ×2")
     }
 
-    @Test func movingTakesAnItemOutOfItsOldBag() {
-        let trip = trip(items: ["Boots"])
-        let carryOn = bag("Carry-on"), checked = bag("Checked", .checked, order: 1)
-        trip.move(trip.items, to: carryOn)
-        trip.move(trip.items, to: checked)
+    @Test func customBagsRoundTripThroughTheTrip() {
+        let trip = Trip(name: "Pebble Beach")
+        context.insert(trip)
+        var plan = BagPlan(carryOn: 1)
+        plan.addCustom(named: "  Golf clubs  ")
+        plan.addCustom(named: "   ") // blank names are ignored
+        trip.bringsBags = true
+        trip.bagPlan = plan
 
-        #expect(trip.items(inBag: carryOn).isEmpty)
-        #expect(trip.items(inBag: checked).map(\.name) == ["Boots"])
-        trip.move(trip.items, to: nil)
-        #expect(trip.items(inBag: nil).map(\.name) == ["Boots"])
+        #expect(trip.customBags.map(\.name) == ["Golf clubs"])
+        #expect(trip.bagPlan == plan)
+        #expect(trip.bagPlan.total == 2)
     }
 
-    @Test func aTripOnlyMovesItsOwnItems() {
-        let lisbon = trip(items: ["Passport"])
-        let camping = trip("Camping", items: ["Tent"])
-        let carryOn = bag("Carry-on")
-        lisbon.move(camping.items, to: carryOn)
-
-        #expect(camping.items.allSatisfy { $0.bag == nil })
+    @Test func onlyCustomBagsStillCountAsBags() {
+        var plan = BagPlan()
+        plan.addCustom(named: "Stroller")
+        #expect(!plan.isEmpty)
+        plan.custom[0].count = 0
+        #expect(plan.isEmpty)
+        #expect(plan.withoutEmptyCustomBags.custom.isEmpty)
     }
 
-    @Test func oneBagHoldsItemsFromSeveralTrips() {
-        let lisbon = trip(items: ["Passport"])
-        let camping = trip("Camping", items: ["Tent"])
-        let backpack = bag("Backpack", .personalItem)
-        lisbon.move(lisbon.items, to: backpack)
-        camping.move(camping.items, to: backpack)
-
-        #expect(backpack.items.count == 2)
-        #expect(lisbon.items(inBag: backpack).map(\.name) == ["Passport"])
-        #expect(camping.items(inBag: backpack).map(\.name) == ["Tent"])
+    @Test func airlineShowsOnlyForFlyingOrUnsetTrips() {
+        let trip = Trip(name: "Road trip")
+        context.insert(trip)
+        #expect(trip.showsAirline) // trips made before the choice keep their airline
+        trip.travelMode = .land
+        #expect(!trip.showsAirline)
+        #expect(trip.travelModeRaw == "land")
+        trip.travelMode = .sea
+        #expect(!trip.showsAirline)
+        trip.travelMode = .air
+        #expect(trip.showsAirline)
     }
 
-    @Test func deletingABagKeepsItsItemsInNoBag() throws {
-        let trip = trip(items: ["Passport", "Socks"])
-        let carryOn = bag("Carry-on")
-        trip.move(trip.items, to: carryOn)
-        try context.save()
-
-        context.delete(carryOn)
-        try context.save()
-
-        #expect(trip.items.count == 2)
-        #expect(trip.items(inBag: nil).count == 2)
-        #expect(try context.fetchCount(FetchDescriptor<Bag>()) == 0)
+    @Test func customBagsAreLeftOutOfTheAirlineCheck() {
+        let plan = BagPlan(carryOn: 1, custom: [CustomBag(name: "Golf clubs")])
+        let check = BagCheck(plan: plan, policy: delta)
+        #expect(check.lines.map(\.kind) == [.carryOn])
+        #expect(check.isAllIncluded)
     }
 
-    @Test func deletingATripKeepsTheBags() throws {
-        let trip = trip(items: ["Passport"])
-        let carryOn = bag("Carry-on")
-        trip.move(trip.items, to: carryOn)
-        try context.save()
-
-        context.delete(trip)
-        try context.save()
-
-        #expect(try context.fetchCount(FetchDescriptor<Bag>()) == 1)
-        #expect(try context.fetchCount(FetchDescriptor<PackingItem>()) == 0)
+    @Test func airlineIsStoredByCode() {
+        let trip = Trip(name: "Lisbon")
+        context.insert(trip)
+        trip.airline = Airline.named("DL")
+        #expect(trip.airlineCode == "DL")
+        #expect(trip.airline?.name == "Delta")
+        trip.airlineCode = "ZZ" // no longer in the list
+        #expect(trip.airline == nil)
     }
 
-    @Test func copyingATripKeepsEachItemsBag() {
-        let source = trip(items: ["Passport", "Socks", "Boots"])
-        let carryOn = bag("Carry-on"), checked = bag("Checked", .checked, order: 1)
-        source.move([item("Passport", in: source)], to: carryOn)
-        source.move([item("Boots", in: source)], to: checked)
-        source.items.forEach { $0.isPacked = true }
+    @Test func duplicatingATripKeepsItsBagsAndAirline() {
+        let source = Trip(name: "Lisbon")
+        context.insert(source)
+        source.bringsBags = true
+        source.bagPlan = BagPlan(personalItem: 1, checked: 2)
+        source.airline = Airline.named("DL")
+        source.travelMode = .air
 
         let copy = Trip(name: "Lisbon again")
         context.insert(copy)
-        copy.addItems(copyingFrom: source)
+        copy.copyBags(from: source)
 
-        #expect(copy.items(inBag: carryOn).map(\.name) == ["Passport"])
-        #expect(copy.items(inBag: checked).map(\.name) == ["Boots"])
-        #expect(copy.items(inBag: nil).map(\.name) == ["Socks"])
-        #expect(copy.packedCount == 0)
-        #expect(source.items.count == 3) // the source keeps its own
+        #expect(copy.bringsBags)
+        #expect(copy.bagPlan == source.bagPlan)
+        #expect(copy.airlineCode == "DL")
+        #expect(copy.travelMode == .air)
     }
 
-    @Test func sharedContentsNameTheBagAndTripAndListItemsInOrder() {
-        let trip = trip(items: ["Passport", "T-shirt", "Socks"])
-        let carryOn = bag("Carry-on")
-        item("T-shirt", in: trip).quantity = 3
-        trip.move([item("Passport", in: trip), item("T-shirt", in: trip)], to: carryOn)
-
-        #expect(trip.contentsText(of: carryOn) == "Carry-on · Lisbon weekend\n• Passport\n• T-shirt ×3")
+    @Test func bagsWithinTheFareAreIncluded() {
+        let check = BagCheck(plan: BagPlan(personalItem: 1, carryOn: 1), policy: delta)
+        #expect(check.isAllIncluded)
+        #expect(check.paidBags == 0)
+        #expect(check.headline == "Your bags are included")
+        #expect(check.lines.map(\.kind) == [.personalItem, .carryOn])
     }
 
-    @Test func reorderingRenumbersBags() {
-        let bags = [bag("Backpack", order: 0), bag("Carry-on", order: 1), bag("Checked", order: 2)]
-        Bag.reorder(bags, from: [2], to: 0)
-        #expect(bags.sorted { $0.order < $1.order }.map(\.name) == ["Checked", "Backpack", "Carry-on"])
+    @Test func checkedAndOversizeBagsCostExtraOnAStandardFare() {
+        let check = BagCheck(plan: BagPlan(carryOn: 1, checked: 2, oversize: 1), policy: delta)
+        #expect(!check.isAllIncluded)
+        #expect(check.paidBags == 3)
+        #expect(check.headline == "You'll likely pay for 3 bags")
+        #expect(check.lines.first { $0.kind == .carryOn }?.verdict == "Included")
+        #expect(check.lines.first { $0.kind == .checked }?.verdict == "Expect a fee")
+        #expect(check.lines.first { $0.kind == .oversize }?.verdict == "Expect a fee")
     }
 
-    @Test func aBagWithNoNameUsesItsKind() {
-        #expect(bag("  ", .checked).displayName == "Checked bag")
-        #expect(bag("Big red one", .checked).displayName == "Big red one")
+    @Test func aCarryOnCostsExtraWhenTheFareHasNone() {
+        let check = BagCheck(plan: BagPlan(personalItem: 1, carryOn: 1), policy: spirit)
+        #expect(check.paidBags == 1)
+        #expect(check.headline == "You'll likely pay for 1 bag")
+        #expect(check.lines.first { $0.kind == .carryOn }?.verdict == "Not included: expect a fee")
     }
 
-    @Test func summaryShowsWhicheverMeasurementsAreSet() {
-        let carryOn = bag("Grey suitcase")
-        #expect(carryOn.summary(metric: true) == "Carry-on")
-
-        carryOn.lengthCm = 55; carryOn.widthCm = 40
-        #expect(carryOn.sizeText(metric: true) == nil) // all three sides or nothing
-
-        carryOn.depthCm = 23
-        carryOn.emptyWeightGrams = 3000
-        #expect(carryOn.summary(metric: true) == "Carry-on · 55 × 40 × 23 cm · 3 kg")
+    @Test func extraPersonalItemsDontCountAsPaidBags() {
+        let check = BagCheck(plan: BagPlan(personalItem: 2), policy: delta)
+        #expect(!check.isAllIncluded)
+        #expect(check.paidBags == 0)
+        #expect(check.headline == "Too many backpacks")
     }
 
-    @Test func summarySkipsTheKindWhenTheNameSaysIt() {
-        let unnamed = bag("", .checked)
-        #expect(unnamed.summary(metric: true) == "")
-        unnamed.emptyWeightGrams = 4000
-        #expect(unnamed.summary(metric: true) == "4 kg")
-        #expect(bag("carry-on").summary(metric: true) == "")
+    @Test func airlinesAreUniqueAndAlphabetical() {
+        for (codes, names) in [(Airline.directory.map(\.code), Airline.directory.map(\.name)),
+                               (AirlineBagPolicy.bundled.map(\.code), AirlineBagPolicy.bundled.map(\.name))] {
+            #expect(Set(codes).count == codes.count)
+            #expect(names == names.sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending })
+        }
     }
 
-    @Test func usUnitsAreInchesAndPounds() {
-        let carryOn = bag("Grey suitcase")
-        carryOn.lengthCm = 55.88; carryOn.widthCm = 35.56; carryOn.depthCm = 22.86 // 22 × 14 × 9 in
-        carryOn.emptyWeightGrams = 2268 // 5 lb
-        #expect(carryOn.summary(metric: false) == "Carry-on · 22 × 14 × 9 in · 5 lb")
-    }
-
-    @Test func typedMeasurementsConvertToMetric() {
-        #expect(LuggageUnits.centimeters(fromDisplay: 22, metric: false) == 55.88)
-        #expect(LuggageUnits.grams(fromDisplay: 5, metric: false) == 2268)
-        #expect(LuggageUnits.grams(fromDisplay: 2.3, metric: true) == 2300)
-        #expect(LuggageUnits.centimeters(fromDisplay: 55, metric: true) == 55)
-    }
-
-    @Test func emptyZeroOrUnreadableMeasurementsAreNone() {
-        #expect(LuggageUnits.parse("") == nil)
-        #expect(LuggageUnits.parse("0") == nil)
-        #expect(LuggageUnits.parse("abc") == nil)
-        #expect(LuggageUnits.parse(" 23 ") == 23)
+    @Test func theDirectoryIsBundledAndCoversTheFallback() {
+        #expect(Airline.directory.count > AirlineBagPolicy.bundled.count)
+        for policy in AirlineBagPolicy.bundled {
+            #expect(Airline.named(policy.code)?.name == policy.name)
+        }
     }
 }

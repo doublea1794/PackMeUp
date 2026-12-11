@@ -29,6 +29,11 @@ enum Palette {
     static let danger        = dynamic(light: 0xB24A2A, dark: 0xC0563A) // clay fill (white text on top)
     static let dangerText    = dynamic(light: 0xB24A2A, dark: 0xE5876A) // clay text
 
+    // Weather symbols, drawn in these instead of their multicolor (white clouds vanish on light cards).
+    static let weatherSun    = dynamic(light: 0xDE9B1F, dark: 0xF0BC4E) // amber
+    static let weatherRain   = dynamic(light: 0x3D6D95, dark: 0x8DB8DD) // rain, snow, and the chance of them
+    static let weatherCloud  = dynamic(light: 0x9A9A93, dark: 0x8E9089)
+
     private static func dynamic(light: UInt32, dark: UInt32) -> UIColor {
         UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: dark) : UIColor(hex: light) }
     }
@@ -51,6 +56,9 @@ enum Theme {
     static let earthSoft     = Color(Palette.earthSoft)
     static let danger        = Color(Palette.danger)
     static let dangerText    = Color(Palette.dangerText)
+    static let weatherSun    = Color(Palette.weatherSun)
+    static let weatherRain   = Color(Palette.weatherRain)
+    static let weatherCloud  = Color(Palette.weatherCloud)
 
     /// Apply Inter and the off-black text color to UIKit-drawn navigation titles.
     static func configureAppearance() {

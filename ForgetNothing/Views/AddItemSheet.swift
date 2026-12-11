@@ -192,6 +192,8 @@ struct CategoryPill: View {
 struct QuantityStepper: View {
     @Binding var value: Int
     var range: ClosedRange<Int> = 1...99
+    /// What VoiceOver calls it.
+    var label = "Quantity"
 
     var body: some View {
         HStack(spacing: Space.xs) {
@@ -206,7 +208,7 @@ struct QuantityStepper: View {
         .animation(.snappy(duration: 0.2), value: value)
         .sensoryFeedback(.selection, trigger: value)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Quantity")
+        .accessibilityLabel(label)
         .accessibilityValue("\(value)")
         .accessibilityAdjustableAction { direction in
             switch direction {

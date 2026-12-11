@@ -7,7 +7,6 @@ struct AccountView: View {
     @Query private var essentials: [EssentialItem]
     @Query(filter: #Predicate<SavedTripType> { $0.presetKey == nil }) private var savedTypes: [SavedTripType]
     @Query private var customCategories: [CustomCategory]
-    @Query private var bags: [Bag]
 
     @State private var showingPaywall = false
     @State private var showingPrivacy = false
@@ -41,12 +40,6 @@ struct AccountView: View {
             .listRowBackground(Theme.surface)
 
             Section {
-                NavigationLink(value: AccountRoute.bags) {
-                    AccountRow(symbol: BagKind.carryOn.symbol, title: "Bags",
-                               subtitle: bags.isEmpty
-                                   ? "The bags you travel with"
-                                   : "\(bags.count) bag\(bags.count == 1 ? "" : "s")")
-                }
                 NavigationLink(value: AccountRoute.categories) {
                     AccountRow(symbol: "tag", title: "Categories",
                                subtitle: customCategories.isEmpty
@@ -87,7 +80,6 @@ struct AccountView: View {
             case .essentials: EssentialsView()
             case .tripLists: TripListsView()
             case .tripList(let list): TripListEditorView(list: list)
-            case .bags: BagsView()
             case .categories: CategoriesView()
             }
         }

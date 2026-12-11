@@ -7,13 +7,14 @@ struct ForgetNothingApp: App {
     private let notificationDelegate = NotificationDelegate()
     let container: ModelContainer
     @State private var entitlements = Entitlements()
+    @State private var bagPolicies = BagPolicyStore.live()
 
     init() {
         Theme.configureAppearance()
         UNUserNotificationCenter.current().delegate = notificationDelegate
 
         do {
-            container = try ModelContainer(for: Trip.self, PackingItem.self, TripDestination.self, Bag.self, EssentialItem.self,
+            container = try ModelContainer(for: Trip.self, PackingItem.self, TripDestination.self, EssentialItem.self,
                                            SavedTripType.self, SavedTripTypeItem.self, CustomCategory.self)
         } catch {
             fatalError("Could not open the trips database: \(error)")
@@ -34,7 +35,12 @@ struct ForgetNothingApp: App {
                 .foregroundStyle(Theme.textPrimary)
                 .tint(Theme.accentText)
                 .environment(entitlements)
+                .environment(bagPolicies)
                 .task { await entitlements.refreshEntitlements() }
+                // Airline policies are Pro only: free users never fetch them.
+                .task(id: entitlements.isPro) {
+                    if entitlements.isPro { await bagPolicies.refresh() }
+                }
         }
         .modelContainer(container)
     }
@@ -52,14 +58,8 @@ enum DemoData {
         for (name, category) in TripTemplate.weekend.items { lisbon.addItem(name, category: category) }
         lisbon.items.prefix(4).forEach { $0.isPacked = true }
 
-        let backpack = Bag(name: "Backpack", kind: .personalItem, order: 0)
-        let carryOn = Bag(name: "Carry-on", kind: .carryOn, order: 1)
-        carryOn.lengthCm = 55; carryOn.widthCm = 40; carryOn.depthCm = 23; carryOn.emptyWeightGrams = 2300
-        context.insert(backpack)
-        context.insert(carryOn)
-        let weekendItems = lisbon.items.sorted { $0.createdAt < $1.createdAt }
-        lisbon.move(Array(weekendItems.prefix(5)), to: carryOn)
-        lisbon.move(Array(weekendItems.dropFirst(5).prefix(3)), to: backpack)
+        lisbon.bringsBags = true
+        lisbon.bagPlan = BagPlan(personalItem: 1, carryOn: 1)
 
         let camping = Trip(name: "Yosemite camping", date: Calendar.current.date(byAdding: .day, value: 40, to: .now))
         context.insert(camping)

@@ -20,6 +20,19 @@ final class Trip {
     @Relationship(deleteRule: .cascade, inverse: \TripDestination.trip)
     var destinations: [TripDestination] = []
 
+    /// Whether the trip plans its bags (the Bags switch in New trip). Counts live in `bagPlan` (Bag.swift).
+    var bringsBags: Bool = false
+    var personalItemCount: Int = 0
+    var carryOnCount: Int = 0
+    var checkedBagCount: Int = 0
+    var oversizeBagCount: Int = 0
+    /// IATA code of the airline, for the Pro bag check (AirlineBagPolicy.swift).
+    var airlineCode: String?
+    /// Bags the user named (golf clubs, a stroller), as JSON. Use `customBags` or `bagPlan` (Bag.swift).
+    var customBagsData: Data?
+    /// How the trip gets there: a `TravelMode` raw value, or nil when it wasn't picked.
+    var travelModeRaw: String?
+
     init(name: String, date: Date? = nil) {
         self.name = name
         self.date = date
@@ -53,6 +66,13 @@ final class Trip {
     /// Copies another list's items in order (names, categories and quantities; everything unpacked).
     func addItems<Item: PackableItem>(from source: [Item]) {
         for item in source { addItem(item.name, categoryKey: item.categoryRaw, quantity: item.quantity) }
+    }
+
+    /// Copies another trip's items in their order (everything unpacked).
+    func addItems(copyingFrom other: Trip) {
+        for item in other.items.sorted(by: { $0.createdAt < $1.createdAt }) {
+            addItem(item.name, categoryKey: item.categoryRaw, quantity: item.quantity)
+        }
     }
 
     func uncheckAll() {
@@ -118,8 +138,6 @@ final class PackingItem: PackableItem {
     var isPacked: Bool = false
     var createdAt: Date = Date()
     var trip: Trip?
-    /// The bag it's packed in, or nil for none yet (Bag.swift).
-    var bag: Bag?
 
     init(name: String, categoryKey: String, quantity: Int = 1) {
         self.name = name

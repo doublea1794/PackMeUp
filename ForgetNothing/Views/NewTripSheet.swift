@@ -29,6 +29,9 @@ struct NewTripSheet: View {
     @State private var askingAboutEssentials = false
     @State private var start: StartingPoint = .blank
     @State private var destination: DestinationPlace?
+    @State private var bringsBags = false
+    @State private var bagPlan = BagPlan.starter
+    @State private var travelMode: TravelMode?
     @FocusState private var nameFocused: Bool
 
     var body: some View {
@@ -45,6 +48,18 @@ struct NewTripSheet: View {
                 .listRowBackground(Theme.surface)
 
                 Section {
+                    TravelModePicker(selection: $travelMode)
+                } header: {
+                    SectionLabel("How will you get there?")
+                }
+                .listRowBackground(Theme.surface)
+
+                Section {
+                    BagPlanFields(bringsBags: $bringsBags, plan: $bagPlan)
+                }
+                .listRowBackground(Theme.surface)
+
+                Section {
                     option(.blank, title: "Blank list", subtitle: "Add your own items", symbol: "square.dashed")
                     ForEach(presets) { preset in
                         option(.saved(preset), title: preset.name,
@@ -52,29 +67,21 @@ struct NewTripSheet: View {
                     }
                 } header: {
                     SectionLabel("Start from")
-                } footer: {
-                    Text("Change what's in these lists in Account, under Trip lists.")
-                        .font(.appCaption)
-                        .foregroundStyle(Theme.textSecondary)
                 }
                 .listRowBackground(Theme.surface)
 
-                Section {
-                    ForEach(savedTypes) { type in
-                        option(.saved(type), title: type.name,
-                               subtitle: "\(type.items.count) items", symbol: "square.stack")
+                if !savedTypes.isEmpty {
+                    Section {
+                        ForEach(savedTypes) { type in
+                            option(.saved(type), title: type.name,
+                                   subtitle: "\(type.items.count) items", symbol: "square.stack")
+                        }
+                        .onDelete(perform: deleteSavedTypes)
+                    } header: {
+                        SectionLabel("Your trip types")
                     }
-                    .onDelete(perform: deleteSavedTypes)
-                } header: {
-                    SectionLabel("Your trip types")
-                } footer: {
-                    Text(savedTypes.isEmpty
-                         ? "Save any trip as a trip type from its \u{2026} menu to reuse its list here."
-                         : "Swipe left on a trip type to delete it. Edit them in Account, under Trip lists.")
-                        .font(.appCaption)
-                        .foregroundStyle(Theme.textSecondary)
+                    .listRowBackground(Theme.surface)
                 }
-                .listRowBackground(Theme.surface)
 
                 if !pastTrips.isEmpty {
                     Section {
@@ -90,6 +97,17 @@ struct NewTripSheet: View {
             }
             .pageBackground()
             .onChange(of: date) { _, newStart in endDate = TripDateFields.adjustedEnd(endDate, forStart: newStart) }
+            .onChange(of: start) { _, chosen in
+                // Duplicating a trip brings its bags and way of getting there along, unless already set here.
+                guard case .copy(let source) = chosen else { return }
+                if travelMode == nil, let mode = source.travelMode {
+                    withAnimation { travelMode = mode }
+                }
+                if source.bringsBags, !bringsBags {
+                    bagPlan = source.bagPlan
+                    withAnimation { bringsBags = true }
+                }
+            }
             .navigationTitle("New trip")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -227,6 +245,13 @@ struct NewTripSheet: View {
         trip.endDate = hasDate && isMultiDay ? endDate : nil
         context.insert(trip)
         if let destination { trip.addDestination(destination) }
+        trip.travelMode = travelMode
+        let bagPlan = bagPlan.withoutEmptyCustomBags
+        if bringsBags && !bagPlan.isEmpty {
+            trip.bringsBags = true
+            trip.bagPlan = bagPlan
+            if case .copy(let source) = start, trip.showsAirline { trip.airlineCode = source.airlineCode }
+        }
 
         switch start {
         case .blank:
