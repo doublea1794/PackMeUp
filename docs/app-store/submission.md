@@ -93,17 +93,18 @@ this list can stay as it is.
 | Price (Subscription Prices > Add) | USD 3.99, let Apple fill other countries | USD 29.99, let Apple fill other countries |
 | Family Sharing | Off | Off |
 | Localization: Display Name | Forget Nothing Pro | Forget Nothing Pro (Yearly) |
-| Localization: Description (≤55 characters) | Unlimited saved trip types. | Unlimited saved trip types, billed yearly. |
+| Localization: Description (≤55 characters) | Unlimited trip types and airline bag checks. | Trip types and airline bag checks, billed yearly. |
 | Review Screenshot | upload `docs/app-review/pro-paywall.png` | same file |
 | Review Notes | see below | see below |
 
-> **Important:** if the descriptions there still mention smart suggestions or email import,
-> replace them with the text above. Those features don't exist yet and App Review checks that
-> descriptions match the app.
+> **Important:** if the descriptions there still say only "Unlimited saved trip types", or mention
+> smart suggestions or email import, replace them with the text above. Descriptions must name only
+> what Pro does today: App Review checks them against the app. The planned features belong only in
+> the paywall's "Coming to Pro" list, which says they aren't in the app yet.
 
 **Review Notes** (paste in both):
 ```
-Pro unlocks unlimited saved trip types (free users can save one). To reach the paywall: open any trip > ••• menu > "Save as trip type" > Save; then do it again on another trip. The paywall is also on the "Forget Nothing Pro" card at the top of the Account tab.
+Pro unlocks unlimited saved trip types (free users can save one) and the airline bag check. To reach the paywall: open any trip > ••• menu > "Save as trip type" > Save; then do it again on another trip. It's also on the "Forget Nothing Pro" card at the top of the Account tab, and on the "Airline bag check" row when editing a trip's bags. The "Coming to Pro" list on the paywall is labelled as not in the app yet and isn't part of the subscription today.
 ```
 
 **Introductory offer (1-week free trial)**, for each subscription:
@@ -188,7 +189,7 @@ Open https://appstoreconnect.apple.com/apps/6835541634/distribution/ios/version/
 
 **Promotional Text**
 ```
-Pack once, reuse forever. Build a checklist for each trip, add your everyday essentials in one tap, and get a reminder before it's time to pack.
+Pack for the weather. See your destination's forecast, pick the clothes it suggests, and get a reminder before it's time to pack.
 ```
 
 **Description**
@@ -199,6 +200,15 @@ START FAST
 • Begin from a template: Weekend, Beach, Business or Camping
 • Or duplicate a past trip and reuse its list
 • Add your Essentials (charger, wallet, ID…) to each new trip in one tap
+
+PACK FOR THE WEATHER
+• See the forecast for where you're going, or the usual weather when the trip is further off
+• Tap Suggest clothes for a list that fits the weather, then add only the items you want
+• On iPhones with Apple Intelligence, suggestions are made on your device
+
+YOUR BAGS
+• Say how you're getting there: by air, land or sea
+• Note how many backpacks and suitcases you're bringing, or add your own, like golf clubs or a stroller
 
 PACK WITH CONFIDENCE
 • Items grouped by category: clothes, toiletries, tech, documents
@@ -213,9 +223,10 @@ SAVE YOUR OWN TRIP TYPES
 PRIVATE BY DESIGN
 • No account, no ads, no tracking
 • Your trips stay on your device
+• Place search and weather use Apple Maps and Apple Weather, without your name or location
 
 FORGET NOTHING PRO
-Save one trip type for free. Pro unlocks unlimited saved trip types.
+Save one trip type for free. Pro unlocks unlimited saved trip types and the airline bag check: pick your airline and see which of your bags will likely cost extra.
 • Monthly ($3.99) or yearly ($29.99), each with a 1-week free trial for new subscribers
 • Payment is charged to your Apple ID at confirmation of purchase. The subscription renews automatically unless cancelled at least 24 hours before the end of the current period. Manage or cancel anytime in Settings.
 
@@ -225,7 +236,7 @@ Privacy Policy: https://doublea1794.github.io/PackMeUp/privacy-policy.html
 
 **Keywords**
 ```
-packing,list,checklist,travel,trip,suitcase,luggage,vacation,pack,planner,reminder,essentials,holiday
+packing,checklist,travel,trip,suitcase,luggage,vacation,planner,reminder,weather,airline,holiday
 ```
 
 | Field | Enter |
@@ -248,13 +259,15 @@ subscriptions are Ready to Submit.)
 ```
 Forget Nothing is a packing list app. No account is needed.
 
-Forget Nothing Pro (auto-renewable subscription, monthly or yearly) unlocks unlimited saved trip types. Free users can save one.
+Forget Nothing Pro (auto-renewable subscription, monthly or yearly) unlocks unlimited saved trip types (free users can save one) and the airline bag check. The "Coming to Pro" list at the bottom of the paywall is labelled as planned and not in the app yet; it is not part of the subscription today.
 
 To test:
 1. Tap the + button at the bottom > "New trip", pick the Camping template, tap Create. If it asks "Add your essentials?", either answer is fine.
 2. In the trip, tap the ••• menu > "Save as trip type" > Save. (Free: 1 allowed.)
 3. Go back, open another trip, tap ••• > "Save as trip type" again: the Pro paywall appears. Purchase with a sandbox account; saving more trip types then works.
 4. Saved trip types appear under "Your trip types" in the New trip sheet.
+5. Airline bag check (Pro): open a trip > Bags "Edit" (or ••• > "Add bags"), choose "By air", turn Bags on and set a few bags, then tap Airline and pick one (for example Delta). The check shows which bags fit the airline's allowance. Without Pro, the same screen shows an "Airline bag check · Pro" row that opens the paywall.
+Trip weather uses WeatherKit; "Suggest clothes" on the weather card uses Apple Intelligence on supported devices and built-in rules elsewhere.
 The paywall is also reachable from the "Forget Nothing Pro" card at the top of the Account tab. Restore Purchases is on the paywall.
 ```
 
@@ -271,8 +284,11 @@ message is in **App Review** in the left sidebar; reply there or fix and resubmi
 
 ## Already done (for reference)
 
-- Pro unlocks unlimited saved trip types; paywall lists only shipped features, with price, period,
-  trial terms, Restore, Terms and Privacy links.
+- Pro unlocks unlimited saved trip types and the airline bag check. The paywall lists those two as
+  what Pro includes, then a separate "Coming to Pro" list labelled as not in the app yet, with
+  price, period, trial terms, Restore, Terms and Privacy links.
+- FoundationModels is weak-linked, so the app still launches on iOS 17 and 18; WeatherKit is in the
+  App ID and the entitlements.
 - Privacy manifest (no tracking, no data collected, UserDefaults reason CA92.1); no export compliance
   questions (`ITSAppUsesNonExemptEncryption = NO`); 1024×1024 icon.
 - Privacy policy and support pages hosted on GitHub Pages.
