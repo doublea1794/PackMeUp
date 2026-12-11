@@ -323,6 +323,22 @@ something has to hold the shared copy:
   `Trip`, `PackingItem`, `EssentialItem` and `SavedTripType` need defaults added first.
 - Sync across the user's own devices comes with this work.
 
+**Parked December 11, 2026 (after 1.0).** The wanted flow is email only: the sharer types an
+email address, the app opens a pre-filled email (`MFMailComposeViewController`, sent from the
+sharer's own address, so no email server), and the link in it takes the invitee to the trip.
+Still to decide when this is picked up:
+- **Copy or synced.** The link can carry a *copy* of the trip (name, dates, destinations, bags,
+  items, encoded in the link): tapping it adds the trip to the invitee's app, after which each
+  copy is separate. That needs no iCloud, server or accounts and is about a day of work. Or the
+  link opens the *same* trip, kept in sync with who packed what: that needs CloudKit sharing
+  (above) behind the email, several days of work, model changes, a privacy policy rewrite (it
+  now says nothing syncs to iCloud), and testing on two devices with different Apple Accounts.
+- **Opening the link.** An email link opens the app only through a universal link, which needs
+  `apple-app-site-association` at the root of the domain (`doublea1794.github.io`, not the
+  `/PackMeUp` project site), or a page on the support site with an "Open in Forget Nothing"
+  button (custom URL scheme). Without the app, the page sends them to the App Store and they
+  tap the link again after installing.
+
 ### Not planned
 Flight status, gate changes, itinerary management and booking. Airline and trip-planning apps
 already do these, and they pull the app away from packing.
