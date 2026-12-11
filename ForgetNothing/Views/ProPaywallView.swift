@@ -10,6 +10,10 @@ struct ProPaywallView: View {
 
     /// Only list features that ship in this build: App Review rejects paywalls for features that don't exist yet.
     private let features: [(symbol: String, title: String, detail: String)] = [
+        ("cloud.sun", "Trip weather",
+         "The forecast where you're going, or the usual weather when the trip is further off."),
+        ("tshirt", "Clothing suggestions",
+         "Clothes picked for the weather. Add the ones you want."),
         ("square.stack", "Unlimited saved trip types",
          "Turn any trip into a reusable list of your own. The free version keeps one."),
         ("airplane", "Airline bag check",

@@ -1,7 +1,8 @@
 # Forget Nothing Pro: plan
 
-Status (December 2026): Pro includes unlimited saved trip types (build 5) and the airline bag check
-(build 14). Trip destinations, bags, destination weather and clothing suggestions are built and free.
+Status (December 2026): Pro includes unlimited saved trip types (build 5), the airline bag check
+(build 14), and trip weather with clothing suggestions (build 16). Trip destinations and bags are
+built and free.
 The paywall lists only the Pro features in the build: add a planned feature to it in the build
 that ships it, never before (App Review rejects paywalls for features that don't exist yet).
 The StoreKit groundwork is `Services/Entitlements.swift`, `ForgetNothing.storekit`, and
@@ -21,8 +22,8 @@ Pro adds new capabilities on top.
 | **Destinations**: one or more places on a trip, picked from Apple Maps search | ✓ | ✓ |
 | **Bags**: a Bags switch on each trip, with how many backpacks, small and large suitcases and other bags, plus bags the user names (golf clubs, a stroller) | ✓ | ✓ |
 | **Getting there**: by air, by land or by sea; only flying trips show the airline | ✓ | ✓ |
-| **Destination weather**: forecast glance on the trip (high/low, rain chance) | ✓ | ✓ |
-| **Clothing suggestions** from the weather, picked one by one or all at once | ✓ | ✓ |
+| **Destination weather**: forecast glance on the trip (high/low, rain chance) | – | ✓ |
+| **Clothing suggestions** from the weather, picked one by one or all at once | – | ✓ |
 | **Carry-on rules check**: flags power banks in checked bags, liquids over the carry-on limit, and similar | ✓ | ✓ |
 | **Repack to go home**: a second pass over everything you brought before you leave | ✓ | ✓ |
 | **Smart suggestions**: AI items and quantities from the forecast, destination, activities, trip length, and trip type ("rain jacket: 70% rain Thu–Fri") | – | ✓ |
@@ -36,8 +37,10 @@ Pro adds new capabilities on top.
 Why this split:
 - Saved trip types cost nothing to run, so free users get a taste (one type) and the limit
   is easy to understand.
-- The weather glance is cheap (WeatherKit includes a generous free quota) and makes the free
-  app better. The Pro upsell is *acting* on the weather.
+- Weather and the clothing suggestions built on it are Pro (decided December 11, 2026, before
+  either reached the App Store, so no free user loses them). Free users see a weather card with
+  "Get Pro" on trips that would show weather, and never fetch weather, which also keeps
+  WeatherKit calls to subscribers.
 - Destinations and bags are groundwork the Pro features build on, and they make the free app
   better, so they stay free.
 - The carry-on rules check is about safety and confiscated items. Keep it free: it earns
@@ -126,7 +129,7 @@ unique attributes, so CloudKit can be turned on later for shared trips (3m) with
 - Each bag shows its estimated total ("≈ 21 of 23 kg") against the airline limit (3h) or,
   with no flight, against the bag's own kind (a typical 7–10 kg carry-on, 23 kg checked).
 
-### 3d. Destination weather (WeatherKit, built)
+### 3d. Destination weather (WeatherKit, built, Pro)
 - A weather card on the trip, under the progress header, for each destination picked from
   search (3b). Name-only destinations get no weather. With no dates, the card asks for them;
   once the trip is over, it goes away.
@@ -152,7 +155,7 @@ unique attributes, so CloudKit can be turned on later for shared trips (3m) with
   includes 500,000 calls a month.
 - WeatherKit turns down a daily request longer than 10 days (HTTP 400), so
   `AppleWeatherFetcher` splits longer spans, such as the 15-day past-year windows.
-- **Suggest clothes** (free): a button on the weather card opens a list of clothes for the
+- **Suggest clothes** (Pro, like the weather card it sits on): a button on the weather card opens a list of clothes for the
   trip's weather (`ClothingSuggestionsSheet`). Nothing is added until the user ticks items and
   taps Add; Select all takes everything. Items already on the list are left out.
 - Suggestions come from Apple's on-device model (Foundation Models, iOS 26 with Apple

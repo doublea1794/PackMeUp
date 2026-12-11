@@ -47,7 +47,14 @@ struct TripDetailView: View {
                     .listRowSeparator(.hidden)
 
                 if trip.showsWeather() {
-                    TripWeatherCard(trip: trip) { showingDates = true }
+                    Group {
+                        if entitlements.isPro {
+                            TripWeatherCard(trip: trip) { showingDates = true }
+                        } else {
+                            // Weather and clothing suggestions are Pro: free users never fetch weather.
+                            TripWeatherProCard(trip: trip) { showingPaywall = true }
+                        }
+                    }
                         .listRowInsets(EdgeInsets(top: Space.s, leading: 0, bottom: Space.s, trailing: 0))
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)

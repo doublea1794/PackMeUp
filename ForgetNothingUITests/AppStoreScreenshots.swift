@@ -13,7 +13,8 @@ final class AppStoreScreenshots: XCTestCase {
     override func setUp() async throws {
         continueAfterFailure = false
         app = XCUIApplication()
-        app.launchArguments = ["-demoData"]
+        // As a Pro user, so the trip shows its weather; the paywall shot relaunches without it.
+        app.launchArguments = ["-demoData", "-demoPro"]
         if let dir = ProcessInfo.processInfo.environment["SCREENSHOT_DIR"], !dir.isEmpty {
             outputDir = URL(fileURLWithPath: dir)
             try FileManager.default.createDirectory(at: outputDir!, withIntermediateDirectories: true)
@@ -68,7 +69,11 @@ final class AppStoreScreenshots: XCTestCase {
         snap("4-new-trip")
         app.buttons["Cancel"].tap()
 
-        // 5. Pro, from the Account tab
+        // 5. Pro, from the Account tab, as a free user so the plans show
+        app.terminate()
+        app.launchArguments = ["-demoData"]
+        app.launch()
+        XCTAssertTrue(app.buttons["Account"].waitForExistence(timeout: 10))
         app.buttons["Account"].tap()
         let pro = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Forget Nothing Pro")).firstMatch
         XCTAssertTrue(pro.waitForExistence(timeout: 5))

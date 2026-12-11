@@ -101,7 +101,7 @@ struct AccountView: View {
                 Text("Forget Nothing Pro")
                     .font(.appHeadline)
                     .foregroundStyle(Theme.textPrimary)
-                Text(entitlements.isPro ? "Active. Thanks for your support." : "Unlimited trip types and airline bag checks")
+                Text(entitlements.isPro ? "Active. Thanks for your support." : "Trip weather, clothing ideas and more")
                     .font(.appCaption)
                     .foregroundStyle(Theme.textSecondary)
             }

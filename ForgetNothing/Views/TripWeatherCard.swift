@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// The weather where a trip is going: each destination's forecast for the trip's days, or what's
-/// typical there while the trip is further out than the forecast. Free (docs/pro-tier.md, 3d).
+/// typical there while the trip is further out than the forecast. Pro (docs/pro-tier.md, 3d):
+/// free users see `TripWeatherProCard` instead.
 struct TripWeatherCard: View {
     let trip: Trip
     var onAddDates: () -> Void
@@ -383,5 +384,48 @@ private struct TypicalWeatherView: View {
                 .font(.appBody)
                 .foregroundStyle(Theme.textPrimary)
         }
+    }
+}
+
+/// What free users see where the weather goes: what Pro adds here, and a way to the paywall.
+/// Fetches nothing.
+struct TripWeatherProCard: View {
+    let trip: Trip
+    var onUnlock: () -> Void
+
+    private var title: String {
+        let places = trip.locatedDestinations
+        return places.count == 1 ? "Weather in \(places[0].name)" : "Weather"
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.m) {
+            HStack {
+                Text(title)
+                    .font(.appHeadline)
+                    .foregroundStyle(Theme.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer()
+                Text("Pro")
+                    .font(.appCaption)
+                    .foregroundStyle(Theme.accentText)
+                    .padding(.horizontal, Space.s)
+                    .padding(.vertical, Space.xs)
+                    .background(Theme.accentSoft, in: Capsule())
+            }
+            Text("See the forecast for your trip, and get clothes picked for the weather.")
+                .font(.appSubhead)
+                .foregroundStyle(Theme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Button(action: onUnlock) {
+                HStack(spacing: Space.xs + 2) {
+                    Image(systemName: "sparkles")
+                    Text("Get Pro")
+                }
+            }
+            .buttonStyle(SoftButtonStyle())
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card(padding: CardRowMetrics.contentInset)
     }
 }
