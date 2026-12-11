@@ -2,10 +2,8 @@
 
 Status (December 2026): Pro includes unlimited saved trip types (build 5) and the airline bag check
 (build 14). Trip destinations, bags, destination weather and clothing suggestions are built and free.
-The paywall lists the two Pro features, then a "Coming to Pro" list of planned ones (smart
-suggestions, destination essentials, email import, forecast alerts, shared trips, after-trip review),
-labelled as not in the app yet. Keep that list in step with this plan, and move a feature up to
-the paywall's main list only in the build that ships it.
+The paywall lists only the Pro features in the build: add a planned feature to it in the build
+that ships it, never before (App Review rejects paywalls for features that don't exist yet).
 The StoreKit groundwork is `Services/Entitlements.swift`, `ForgetNothing.storekit`, and
 `Views/ProPaywallView.swift`. The paywall opens from the "Pro" pill on the Trips screen.
 

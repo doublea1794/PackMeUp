@@ -8,23 +8,12 @@ struct ProPaywallView: View {
     @State private var showingPrivacy = false
     @State private var selectedID: Product.ID?
 
-    /// What Pro includes in this build. Anything not built yet goes in `comingSoon`, never here.
+    /// Only list features that ship in this build: App Review rejects paywalls for features that don't exist yet.
     private let features: [(symbol: String, title: String, detail: String)] = [
         ("square.stack", "Unlimited saved trip types",
          "Turn any trip into a reusable list of your own. The free version keeps one."),
         ("airplane", "Airline bag check",
          "Pick your airline and see which of your bags will cost extra."),
-    ]
-
-    /// Planned Pro features, shown apart from `features` and labelled as not in the app yet, so
-    /// the paywall never suggests they come with the subscription today.
-    private let comingSoon: [(symbol: String, title: String)] = [
-        ("wand.and.stars", "Smarter suggestions from your destination, plans and trip length"),
-        ("powerplug", "Destination essentials: plug type, voltage and passport reminders"),
-        ("envelope", "Make a trip from a booking email"),
-        ("cloud.sun.rain", "Alerts when the forecast changes"),
-        ("person.2", "Share a trip and pack together"),
-        ("arrow.uturn.backward", "After-trip review of what you didn't use"),
     ]
 
     var body: some View {
@@ -38,7 +27,6 @@ struct ProPaywallView: View {
                         }
                     }
                     purchaseSection
-                    comingSoonSection
                     legal
                 }
                 .padding(.horizontal, Space.l)
@@ -92,32 +80,6 @@ struct ProPaywallView: View {
         }
         .card()
         .accessibilityElement(children: .combine)
-    }
-
-    private var comingSoonSection: some View {
-        VStack(alignment: .leading, spacing: Space.m) {
-            VStack(alignment: .leading, spacing: Space.xs) {
-                SectionLabel("Coming to Pro")
-                Text("We're working on these. They aren't in the app yet.")
-                    .font(.appCaption)
-                    .foregroundStyle(Theme.textSecondary)
-            }
-            ForEach(comingSoon, id: \.title) { item in
-                HStack(alignment: .firstTextBaseline, spacing: Space.m) {
-                    Image(systemName: item.symbol)
-                        .font(.system(size: 14, weight: .medium))
-                        .foregroundStyle(Theme.textTertiary)
-                        .frame(width: 20)
-                        .accessibilityHidden(true)
-                    Text(item.title)
-                        .font(.appSubhead)
-                        .foregroundStyle(Theme.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, Space.xs)
     }
 
     @ViewBuilder
